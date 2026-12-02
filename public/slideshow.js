@@ -45,7 +45,7 @@ function advance() {
 
 function setPlaying(playing) {
   window.clearInterval(rotationTimer);
-  rotationTimer = playing ? window.setInterval(advance, 1500) : null;
+  rotationTimer = playing ? window.setInterval(advance, 700) : null;
   slideButton.setAttribute("aria-label", playing ? "Pause poster slideshow" : "Play poster slideshow");
 }
 
