@@ -38,10 +38,30 @@ h1 {
 }
 
 .poster {
+  position: relative;
   display: block;
   inline-size: min(100%, 42.5625rem);
-  block-size: auto;
+  aspect-ratio: 2782 / 3600;
   margin-block-start: 0.5rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.poster:not(:disabled) { cursor: pointer; }
+
+.poster:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 4px;
+}
+
+.poster img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: contain;
 }
 
 @media (min-width: 48rem) {
