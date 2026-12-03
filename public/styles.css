@@ -198,3 +198,78 @@ a.event-poster { z-index: 1; }
     font-size: clamp(0.9375rem, 3.6vw, 1.25rem);
   }
 }
+
+/* Touch layouts keep every poster in the page flow. */
+@media (max-width: 699px), (hover: none) and (pointer: coarse) {
+  .landing.events-open {
+    overflow: visible;
+    padding: clamp(1.75rem, 8vw, 3rem) clamp(1rem, 4.5vw, 2rem) 2.5rem;
+  }
+
+  .events-open .wordmark, .events-open .site-nav {
+    position: static;
+    transform: none;
+    margin-inline: auto;
+  }
+
+  .events-open .wordmark { inline-size: min(100%, 32rem); }
+
+  .events-open .site-nav {
+    inline-size: min(100%, 36rem);
+    margin-block: 0.5rem 1.25rem;
+    font-size: clamp(0.9375rem, 3.6vw, 1.25rem);
+  }
+
+  .event-posters:not([hidden]) {
+    position: relative;
+    inset: auto;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: clamp(0.75rem, 3.5vw, 1.5rem);
+    inline-size: min(100%, 37rem);
+    margin-inline: auto;
+  }
+
+  .event-poster {
+    position: relative;
+    inset: auto;
+    inline-size: 100%;
+    aspect-ratio: 4 / 5;
+  }
+
+  button.event-poster:nth-child(even) { margin-block-start: 0.5rem; }
+
+  .event-poster img {
+    position: absolute;
+    inset: 0;
+  }
+
+  a.event-poster {
+    display: grid;
+    gap: 0.375rem;
+    aspect-ratio: auto;
+  }
+
+  a.event-poster img {
+    position: static;
+    block-size: auto;
+    aspect-ratio: 4 / 5;
+  }
+
+  .ticket-label {
+    position: static;
+    justify-self: start;
+    padding: 0;
+    background: transparent;
+    font-size: 0.875rem;
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
+  }
+
+  .event-poster, .event-poster img {
+    animation-delay: min(var(--arrival-delay, 0ms), 240ms);
+  }
+
+  body:has(.poster-viewer[open]) { overflow: hidden; }
+}

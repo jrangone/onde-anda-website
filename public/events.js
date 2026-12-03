@@ -4,19 +4,16 @@ const eventsToggle = document.querySelector(".events-toggle");
 const events = document.querySelector("#events");
 const posterViewer = document.querySelector(".poster-viewer");
 const enlargedPoster = posterViewer.querySelector("img");
-const phoneLayout = window.matchMedia("(max-width: 699px)");
+const stackedLayout = window.matchMedia("(max-width: 699px), (hover: none) and (pointer: coarse)");
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
-// Desktop positions use the 1680 × 1050 Figma frame. Mobile positions are
-// fractions of the screen width and offsets measured in poster heights.
+// Collage positions use the 1680 × 1050 Figma frame.
 const posters = Array.from(events.querySelectorAll(".event-poster"), (element, index) => {
   const [x, y, desktopZone] = element.dataset.desktop.split(" ");
-  const [mobileX, mobileOffset, mobileZone] = element.dataset.mobile.split(" ");
   return {
     element,
     index,
     desktop: { x: Number(x), y: Number(y), zone: desktopZone },
-    mobile: { x: Number(mobileX), offset: Number(mobileOffset), zone: mobileZone },
     position: null,
     revealLead: 0,
     reveal: 0,
@@ -96,8 +93,7 @@ function arrangePosters() {
   const nav = navigation.getBoundingClientRect();
   const toggle = eventsToggle.getBoundingClientRect();
   const lastLabel = navigation.lastElementChild.getBoundingClientRect();
-  const isPhone = phoneLayout.matches;
-  const gap = isPhone ? 8 : 6;
+  const gap = 6;
   scale = Math.min(scene.width / 1680, scene.height / 1050);
   bounds = {
     width: scene.width,
@@ -108,19 +104,17 @@ function arrangePosters() {
     bottom: nav.bottom - scene.top + gap,
   };
 
-  const preferredHeight = isPhone ? Math.min(scene.width * 0.33, scene.height * 0.24, 185) : 340 * scale;
+  const preferredHeight = 340 * scale;
   const posterHeight = Math.min(preferredHeight, bounds.top - 12, bounds.height - bounds.bottom - 12);
   const width = posterHeight * 4 / 5;
   const offsetX = (scene.width - 1680 * scale) / 2;
   const offsetY = (scene.height - 1050 * scale) / 2;
 
   for (const poster of posters) {
-    const { desktop, mobile, element } = poster;
-    const x = isPhone ? mobile.x * scene.width : offsetX + desktop.x * scale - width / 2;
-    const y = isPhone
-      ? (mobile.zone === "above" ? bounds.top - mobile.offset * posterHeight : bounds.bottom + mobile.offset * posterHeight)
-      : offsetY + desktop.y * scale - posterHeight / 2;
-    poster.position = { x, y, width, height: posterHeight, zone: isPhone ? mobile.zone : desktop.zone };
+    const { desktop, element } = poster;
+    const x = offsetX + desktop.x * scale - width / 2;
+    const y = offsetY + desktop.y * scale - posterHeight / 2;
+    poster.position = { x, y, width, height: posterHeight, zone: desktop.zone };
     element.style.width = `${width}px`;
     element.style.height = `${posterHeight}px`;
   }
@@ -142,6 +136,15 @@ function updateMotion() {
   previousTime = 0;
   follow = { x: 0, y: 0 };
   if (events.hidden) return;
+  if (stackedLayout.matches) {
+    setHoveredPoster(null);
+    for (const { element } of posters) {
+      element.style.removeProperty("width");
+      element.style.removeProperty("height");
+      element.style.removeProperty("transform");
+    }
+    return;
+  }
   arrangePosters();
   if (!reducedMotion.matches) frame = requestAnimationFrame(animate);
 }
@@ -152,7 +155,7 @@ function setHoveredPoster(poster) {
   hoveredPoster = poster;
   hoverStart = poster?.element.getBoundingClientRect() ?? null;
   hoveredPoster?.element.setAttribute("data-hovered", "");
-  if (reducedMotion.matches && !events.hidden) placePosters();
+  if (reducedMotion.matches && !events.hidden && !stackedLayout.matches) placePosters();
 }
 
 function containsPointer(rect, event) {
@@ -162,6 +165,7 @@ function containsPointer(rect, event) {
 
 function showEvents(open) {
   events.hidden = !open;
+  landing.classList.toggle("events-open", open);
   setHoveredPoster(null);
   focusedPoster = null;
   eventsToggle.setAttribute("aria-expanded", String(open));
@@ -171,7 +175,7 @@ function showEvents(open) {
 
 eventsToggle.addEventListener("click", () => showEvents(events.hidden));
 landing.addEventListener("pointermove", event => {
-  if (events.hidden || event.pointerType === "touch") return;
+  if (events.hidden || stackedLayout.matches || event.pointerType === "touch") return;
 
   // Moving a poster away from the cursor must not end the original hover.
   if (!containsPointer(hoverStart, event)
@@ -208,12 +212,12 @@ posterViewer.addEventListener("click", event => {
 events.addEventListener("focusin", event => {
   focusedPoster = posters.find(poster => poster.element === event.target
     && poster.element.matches(":focus-visible")) ?? null;
-  if (reducedMotion.matches && !events.hidden) placePosters();
+  if (reducedMotion.matches && !events.hidden && !stackedLayout.matches) placePosters();
 });
 
 events.addEventListener("focusout", () => {
   focusedPoster = null;
-  if (reducedMotion.matches && !events.hidden) placePosters();
+  if (reducedMotion.matches && !events.hidden && !stackedLayout.matches) placePosters();
 });
 
 document.addEventListener("keydown", event => {
@@ -224,10 +228,11 @@ document.addEventListener("keydown", event => {
 });
 
 const resize = new ResizeObserver(() => {
-  if (!events.hidden) arrangePosters();
+  if (!events.hidden && !stackedLayout.matches) arrangePosters();
 });
 resize.observe(landing);
 resize.observe(navigation);
 resize.observe(eventsToggle);
 resize.observe(navigation.lastElementChild);
 reducedMotion.addEventListener("change", updateMotion);
+stackedLayout.addEventListener("change", updateMotion);
