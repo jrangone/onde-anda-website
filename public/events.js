@@ -1,27 +1,44 @@
 const landing = document.querySelector(".landing");
 const navigation = document.querySelector(".site-nav");
-const eventsToggle = document.querySelector(".events-toggle");
 const events = document.querySelector("#events");
+const videos = document.querySelector("#videos");
 const posterViewer = document.querySelector(".poster-viewer");
 const enlargedPoster = posterViewer.querySelector("img");
+const videoViewer = document.querySelector(".video-viewer");
+const videoPlayer = videoViewer.querySelector(".video-player");
+const watchLink = videoViewer.querySelector(".video-watch-link");
+const videoStatus = videoViewer.querySelector(".video-status");
+const videoCover = videoPlayer.querySelector("img");
+const previewCard = videos.querySelector("[data-preview]");
 const stackedLayout = window.matchMedia("(max-width: 699px), (hover: none) and (pointer: coarse)");
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
 // Collage positions use the 1680 × 1050 Figma frame.
-const posters = Array.from(events.querySelectorAll(".event-poster"), (element, index) => {
-  const [x, y, desktopZone] = element.dataset.desktop.split(" ");
-  return {
-    element,
-    index,
-    desktop: { x: Number(x), y: Number(y), zone: desktopZone },
-    position: null,
-    revealLead: 0,
-    reveal: 0,
-  };
-});
+const galleries = [
+  { section: events, height: 340, aspectRatio: 4 / 5 },
+  { section: videos, height: 266, aspectRatio: 16 / 9 },
+].map(gallery => ({
+  ...gallery,
+  toggle: navigation.querySelector(`[aria-controls="${gallery.section.id}"]`),
+  items: Array.from(gallery.section.querySelectorAll(".floating-item"), (element, index) => {
+    const [x, y, zone] = element.dataset.desktop.split(" ");
+    return {
+      element,
+      index,
+      desktop: { x: Number(x), y: Number(y), zone },
+      position: null,
+      revealLead: 0,
+      reveal: 0,
+    };
+  }),
+}));
 
-let focusedPoster = null;
-let hoveredPoster = null;
+let activeGallery = null;
+let stopPreview = null;
+let stopViewer = null;
+let youtubeApi;
+let focusedItem = null;
+let hoveredItem = null;
 let hoverStart = null;
 let frame = 0;
 let previousTime = 0;
@@ -49,15 +66,15 @@ function revealPosition(left, top, width, height, zone) {
   };
 }
 
-function placePosters(time = 0, moving = false, revealEase = 1) {
-  const activePoster = hoveredPoster || focusedPoster;
-  for (const poster of posters) {
-    const { element, index, position } = poster;
+function placeItems(time = 0, moving = false, revealEase = 1) {
+  const activeItem = hoveredItem || focusedItem;
+  for (const item of activeGallery.items) {
+    const { element, index, position } = item;
     const { x, y, width, height, zone } = position;
     const phase = index * 1.71;
-    const hasTickets = element.hasAttribute("href");
-    const strength = hasTickets ? 0.5 : 0.68 + (index % 4) * 0.11;
-    const drift = moving ? (hasTickets ? 8 : 11) * scale : 0;
+    const staysInView = element.hasAttribute("href") || element === previewCard;
+    const strength = staysInView ? 0.5 : 0.68 + (index % 4) * 0.11;
+    const drift = moving ? (staysInView ? 8 : 11) * scale : 0;
     const aimX = x + follow.x * 90 * scale * strength + Math.sin(time / 1900 + phase) * drift;
     const aimY = y + follow.y * 63 * scale * strength + Math.cos(time / 2200 + phase) * drift;
 
@@ -66,59 +83,59 @@ function placePosters(time = 0, moving = false, revealEase = 1) {
     let top = zone === "above" ? Math.min(aimY, bounds.top - height)
       : zone === "below" ? Math.max(aimY, bounds.bottom) : aimY;
 
-    if (hasTickets) {
+    if (staysInView) {
       left = clamp(left, 12, bounds.width - width - 12);
-      top = Math.min(top, bounds.height - height - 12);
+      top = clamp(top, 12, bounds.height - height - 12);
     }
 
-    const target = poster === activePoster ? 1 : 0;
+    const target = item === activeItem ? 1 : 0;
     // Follow a smoothed target so a reveal accelerates gently from rest.
-    poster.revealLead += (target - poster.revealLead) * revealEase;
-    poster.reveal += (poster.revealLead - poster.reveal) * revealEase;
-    if (Math.abs(target - poster.reveal) < 0.001) poster.reveal = target;
+    item.revealLead += (target - item.revealLead) * revealEase;
+    item.reveal += (item.revealLead - item.reveal) * revealEase;
+    if (Math.abs(target - item.reveal) < 0.001) item.reveal = target;
 
     let zoom = 1;
-    if (poster.reveal > 0 && !hasTickets) {
+    if (item.reveal > 0 && !staysInView) {
       const revealed = revealPosition(left, top, width, height, zone);
-      left += (revealed.left - left) * poster.reveal;
-      top += (revealed.top - top) * poster.reveal;
-      zoom += (revealed.fit - zoom) * poster.reveal;
+      left += (revealed.left - left) * item.reveal;
+      top += (revealed.top - top) * item.reveal;
+      zoom += (revealed.fit - zoom) * item.reveal;
     }
     element.style.transform = `translate(${left}px, ${top}px) scale(${zoom})`;
   }
 }
 
-function arrangePosters() {
+function arrangeItems() {
   const scene = landing.getBoundingClientRect();
   const nav = navigation.getBoundingClientRect();
-  const toggle = eventsToggle.getBoundingClientRect();
+  const firstLabel = navigation.firstElementChild.getBoundingClientRect();
   const lastLabel = navigation.lastElementChild.getBoundingClientRect();
   const gap = 6;
   scale = Math.min(scene.width / 1680, scene.height / 1050);
   bounds = {
     width: scene.width,
     height: scene.height,
-    left: toggle.left - scene.left - gap,
+    left: firstLabel.left - scene.left - gap,
     right: lastLabel.right - scene.left + gap,
     top: nav.top - scene.top - gap,
     bottom: nav.bottom - scene.top + gap,
   };
 
-  const preferredHeight = 340 * scale;
-  const posterHeight = Math.min(preferredHeight, bounds.top - 12, bounds.height - bounds.bottom - 12);
-  const width = posterHeight * 4 / 5;
+  const preferredHeight = activeGallery.height * scale;
+  const height = Math.min(preferredHeight, bounds.top - 12, bounds.height - bounds.bottom - 12);
+  const width = height * activeGallery.aspectRatio;
   const offsetX = (scene.width - 1680 * scale) / 2;
   const offsetY = (scene.height - 1050 * scale) / 2;
 
-  for (const poster of posters) {
-    const { desktop, element } = poster;
+  for (const item of activeGallery.items) {
+    const { desktop, element } = item;
     const x = offsetX + desktop.x * scale - width / 2;
-    const y = offsetY + desktop.y * scale - posterHeight / 2;
-    poster.position = { x, y, width, height: posterHeight, zone: desktop.zone };
+    const y = offsetY + desktop.y * scale - height / 2;
+    item.position = { x, y, width, height, zone: desktop.zone };
     element.style.width = `${width}px`;
-    element.style.height = `${posterHeight}px`;
+    element.style.height = `${height}px`;
   }
-  placePosters();
+  placeItems();
 }
 
 function animate(time) {
@@ -127,7 +144,7 @@ function animate(time) {
   const ease = 1 - Math.exp(-elapsed / 440);
   follow.x += (cursor.x - follow.x) * ease;
   follow.y += (cursor.y - follow.y) * ease;
-  placePosters(time, true, 1 - Math.exp(-elapsed / 215));
+  placeItems(time, true, 1 - Math.exp(-elapsed / 215));
   frame = requestAnimationFrame(animate);
 }
 
@@ -135,27 +152,27 @@ function updateMotion() {
   cancelAnimationFrame(frame);
   previousTime = 0;
   follow = { x: 0, y: 0 };
-  if (events.hidden) return;
+  if (!activeGallery) return;
   if (stackedLayout.matches) {
-    setHoveredPoster(null);
-    for (const { element } of posters) {
+    setHoveredItem(null);
+    for (const { element } of activeGallery.items) {
       element.style.removeProperty("width");
       element.style.removeProperty("height");
       element.style.removeProperty("transform");
     }
     return;
   }
-  arrangePosters();
+  arrangeItems();
   if (!reducedMotion.matches) frame = requestAnimationFrame(animate);
 }
 
-function setHoveredPoster(poster) {
-  if (poster === hoveredPoster) return;
-  hoveredPoster?.element.removeAttribute("data-hovered");
-  hoveredPoster = poster;
-  hoverStart = poster?.element.getBoundingClientRect() ?? null;
-  hoveredPoster?.element.setAttribute("data-hovered", "");
-  if (reducedMotion.matches && !events.hidden && !stackedLayout.matches) placePosters();
+function setHoveredItem(item) {
+  if (item === hoveredItem) return;
+  hoveredItem?.element.removeAttribute("data-hovered");
+  hoveredItem = item;
+  hoverStart = item?.element.getBoundingClientRect() ?? null;
+  hoveredItem?.element.setAttribute("data-hovered", "");
+  if (reducedMotion.matches && activeGallery && !stackedLayout.matches) placeItems();
 }
 
 function containsPointer(rect, event) {
@@ -163,25 +180,135 @@ function containsPointer(rect, event) {
     && event.clientY >= rect.top && event.clientY <= rect.bottom;
 }
 
-function showEvents(open) {
-  events.hidden = !open;
-  landing.classList.toggle("events-open", open);
-  setHoveredPoster(null);
-  focusedPoster = null;
-  eventsToggle.setAttribute("aria-expanded", String(open));
-  cursor = { x: 0, y: 0 };
-  updateMotion();
+function loadYouTubeApi() {
+  if (!youtubeApi) {
+    youtubeApi = new Promise((resolve, reject) => {
+      window.onYouTubeIframeAPIReady = () => resolve(window.YT);
+      const script = document.createElement("script");
+      script.src = "https://www.youtube.com/iframe_api";
+      script.addEventListener("error", reject, { once: true });
+      document.head.append(script);
+    });
+  }
+  return youtubeApi;
 }
 
-eventsToggle.addEventListener("click", () => showEvents(events.hidden));
-landing.addEventListener("pointermove", event => {
-  if (events.hidden || stackedLayout.matches || event.pointerType === "touch") return;
+function mountVideo(tile, container, onFailure, preview = false) {
+  const url = new URL(`https://www.youtube.com/embed/${tile.dataset.videoId}`);
+  url.searchParams.set("enablejsapi", "1");
+  url.searchParams.set("origin", window.location.origin);
+  url.searchParams.set("autoplay", "1");
+  url.searchParams.set("playsinline", "1");
+  url.searchParams.set("rel", "0");
 
-  // Moving a poster away from the cursor must not end the original hover.
+  const iframe = document.createElement("iframe");
+  iframe.title = tile.querySelector("img").alt;
+  iframe.referrerPolicy = "strict-origin-when-cross-origin";
+  iframe.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
+  iframe.allowFullscreen = true;
+  if (preview) {
+    url.searchParams.set("mute", "1");
+    url.searchParams.set("controls", "0");
+    iframe.className = "video-preview";
+    iframe.tabIndex = -1;
+    iframe.setAttribute("aria-hidden", "true");
+  }
+  iframe.src = url.href;
+  container.append(iframe);
+
+  let player;
+  function stop() {
+    if (player) player.destroy();
+    iframe.remove();
+  }
+  function handleError() {
+    if (!iframe.isConnected) return;
+    stop();
+    onFailure();
+  }
+
+  loadYouTubeApi().then(YT => {
+    if (!iframe.isConnected) return;
+    player = new YT.Player(iframe, {
+      events: {
+        onReady: ({ target }) => {
+          if (!preview) return;
+          target.mute();
+          target.playVideo();
+        },
+        onError: handleError,
+        onAutoplayBlocked: () => {
+          if (preview) handleError();
+        },
+      },
+    });
+  }).catch(() => {
+    // The direct iframe and YouTube link still work if the API script is unavailable.
+  });
+
+  return stop;
+}
+
+function startPreview() {
+  if (stopPreview || reducedMotion.matches) return;
+  stopPreview = mountVideo(previewCard.querySelector(".video-tile"), previewCard, () => {
+    stopPreview = null;
+  }, true);
+}
+
+function clearPreview() {
+  stopPreview?.();
+  stopPreview = null;
+}
+
+function showGallery(gallery) {
+  setHoveredItem(null);
+  focusedItem = null;
+  if (activeGallery) {
+    activeGallery.section.hidden = true;
+    activeGallery.toggle.setAttribute("aria-expanded", "false");
+    for (const item of activeGallery.items) {
+      item.revealLead = 0;
+      item.reveal = 0;
+    }
+  }
+  clearPreview();
+  activeGallery = gallery;
+  if (gallery) {
+    gallery.section.hidden = false;
+    gallery.toggle.setAttribute("aria-expanded", "true");
+  }
+  landing.classList.toggle("gallery-open", Boolean(gallery));
+  cursor = { x: 0, y: 0 };
+  updateMotion();
+  if (gallery?.section === videos) startPreview();
+}
+
+for (const gallery of galleries) {
+  gallery.toggle.addEventListener("click", () => showGallery(activeGallery === gallery ? null : gallery));
+
+  gallery.section.addEventListener("focusin", event => {
+    const item = event.target.closest(".floating-item");
+    focusedItem = event.target.matches(":focus-visible")
+      ? gallery.items.find(candidate => candidate.element === item) ?? null
+      : null;
+    if (reducedMotion.matches && activeGallery && !stackedLayout.matches) placeItems();
+  });
+
+  gallery.section.addEventListener("focusout", () => {
+    focusedItem = null;
+    if (reducedMotion.matches && activeGallery && !stackedLayout.matches) placeItems();
+  });
+}
+
+landing.addEventListener("pointermove", event => {
+  if (!activeGallery || stackedLayout.matches || event.pointerType === "touch") return;
+
+  // Moving an item away from the cursor must not end the original hover.
   if (!containsPointer(hoverStart, event)
-      && !containsPointer(hoveredPoster?.element.getBoundingClientRect(), event)) {
-    const element = event.target.closest(".event-poster");
-    setHoveredPoster(posters.find(poster => poster.element === element) ?? null);
+      && !containsPointer(hoveredItem?.element.getBoundingClientRect(), event)) {
+    const element = event.target.closest(".floating-item");
+    setHoveredItem(activeGallery.items.find(item => item.element === element) ?? null);
   }
 
   if (reducedMotion.matches) return;
@@ -190,7 +317,7 @@ landing.addEventListener("pointermove", event => {
   cursor.y = ((event.clientY - box.top) / box.height) * 2 - 1;
 });
 landing.addEventListener("pointerleave", () => {
-  setHoveredPoster(null);
+  setHoveredItem(null);
   cursor = { x: 0, y: 0 };
 });
 
@@ -201,38 +328,56 @@ events.addEventListener("click", event => {
   const image = poster.querySelector("img");
   enlargedPoster.src = image.currentSrc || image.src;
   enlargedPoster.alt = image.alt;
-  setHoveredPoster(null);
+  setHoveredItem(null);
   posterViewer.showModal();
 });
 
-posterViewer.addEventListener("click", event => {
-  if (event.target === posterViewer) posterViewer.close();
+posterViewer.addEventListener("click", () => posterViewer.close());
+
+videos.addEventListener("click", event => {
+  const tile = event.target.closest(".video-tile");
+  if (!tile) return;
+
+  clearPreview();
+  setHoveredItem(null);
+  const image = tile.querySelector("img");
+  videoCover.src = image.currentSrc || image.src;
+  videoStatus.hidden = true;
+  watchLink.href = `https://www.youtube.com/watch?v=${tile.dataset.videoId}`;
+  videoViewer.showModal();
+  stopViewer = mountVideo(tile, videoPlayer, () => {
+    stopViewer = null;
+    videoStatus.hidden = false;
+  });
 });
 
-events.addEventListener("focusin", event => {
-  focusedPoster = posters.find(poster => poster.element === event.target
-    && poster.element.matches(":focus-visible")) ?? null;
-  if (reducedMotion.matches && !events.hidden && !stackedLayout.matches) placePosters();
+videoViewer.querySelector(".video-viewer-back").addEventListener("click", () => videoViewer.close());
+videoViewer.addEventListener("click", event => {
+  if (event.target === videoViewer) videoViewer.close();
 });
-
-events.addEventListener("focusout", () => {
-  focusedPoster = null;
-  if (reducedMotion.matches && !events.hidden && !stackedLayout.matches) placePosters();
+videoViewer.addEventListener("close", () => {
+  stopViewer?.();
+  stopViewer = null;
+  if (activeGallery?.section === videos) startPreview();
 });
 
 document.addEventListener("keydown", event => {
-  if (event.key === "Escape" && !events.hidden && !posterViewer.open) {
-    showEvents(false);
-    eventsToggle.focus();
+  if (event.key === "Escape" && activeGallery && !posterViewer.open && !videoViewer.open) {
+    const { toggle } = activeGallery;
+    showGallery(null);
+    toggle.focus();
   }
 });
 
 const resize = new ResizeObserver(() => {
-  if (!events.hidden && !stackedLayout.matches) arrangePosters();
+  if (activeGallery && !stackedLayout.matches) arrangeItems();
 });
 resize.observe(landing);
 resize.observe(navigation);
-resize.observe(eventsToggle);
+resize.observe(navigation.firstElementChild);
 resize.observe(navigation.lastElementChild);
-reducedMotion.addEventListener("change", updateMotion);
+reducedMotion.addEventListener("change", () => {
+  if (reducedMotion.matches) clearPreview();
+  updateMotion();
+});
 stackedLayout.addEventListener("change", updateMotion);

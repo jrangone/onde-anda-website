@@ -53,7 +53,7 @@ body {
   font: 700 clamp(0.875rem, calc(25 * var(--design-unit)), 2rem) / 1.35 "Young Serif", Georgia, serif;
 }
 
-.events-toggle {
+.gallery-toggle {
   min-inline-size: 44px;
   min-block-size: 44px;
   padding: 0 0.25em;
@@ -64,21 +64,22 @@ body {
   cursor: pointer;
 }
 
-.events-toggle:hover, .events-toggle[aria-expanded="true"] { color: #475f3c; }
+.gallery-toggle:hover, .gallery-toggle[aria-expanded="true"] { color: #475f3c; }
 
-.events-toggle:focus-visible, .event-poster:focus-visible, .poster-viewer-close:focus-visible {
+.gallery-toggle:focus-visible, .event-poster:focus-visible, .poster-viewer-frame:focus-visible,
+.video-tile:focus-visible, .video-viewer a:focus-visible, .video-viewer button:focus-visible {
   outline: 2px solid #475f3c;
   outline-offset: 3px;
 }
 
-.event-posters {
+.floating-gallery {
   position: absolute;
   z-index: 1;
   inset: 0;
   pointer-events: none;
 }
 
-.event-poster {
+.floating-item {
   position: absolute;
   inset: 0 auto auto 0;
   display: block;
@@ -99,9 +100,36 @@ body {
 
 a.event-poster { z-index: 1; }
 .event-poster:focus-visible { z-index: 2; }
-.event-poster[data-hovered] { z-index: 3; }
+.video-card:focus-within { z-index: 2; }
+.floating-item[data-hovered] { z-index: 3; }
 
-.poster-viewer {
+.video-tile {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.video-tile img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: contain;
+}
+
+.video-preview {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  border: 0;
+  pointer-events: none;
+}
+
+.poster-viewer, .video-viewer {
   position: fixed;
   inset: 0;
   inline-size: 100%;
@@ -115,17 +143,20 @@ a.event-poster { z-index: 1; }
   color: #475f3c;
 }
 
-.poster-viewer[open] {
+.poster-viewer[open], .video-viewer[open] {
   display: grid;
   place-items: center;
 }
 
-.poster-viewer::backdrop { background: rgb(255 253 227 / 56%); }
+.poster-viewer::backdrop, .video-viewer::backdrop { background: rgb(255 253 227 / 56%); }
 
 .poster-viewer-frame {
-  position: relative;
   inline-size: min(calc(100% - 2rem), calc((100dvh - 5rem) * 4 / 5), 52rem);
   aspect-ratio: 4 / 5;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
 }
 
 .poster-viewer-frame img {
@@ -134,6 +165,70 @@ a.event-poster { z-index: 1; }
   block-size: 100%;
   object-fit: contain;
 }
+
+.video-viewer-frame {
+  position: relative;
+  inline-size: min(calc(100% - 1rem), calc((100dvh - 7rem) * 16 / 9), 68rem);
+}
+
+.video-player {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  min-block-size: 200px;
+  background: #111;
+}
+
+.video-player img, .video-player iframe {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  border: 0;
+}
+
+.video-player img { object-fit: contain; }
+
+.video-status {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  margin: 0;
+  padding: 0.75rem;
+  background: #fffde3;
+  text-align: center;
+  font: 700 0.875rem / 1.35 "Young Serif", Georgia, serif;
+}
+
+.video-viewer-links {
+  position: absolute;
+  inset: 100% 0 auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.25rem 0.5rem;
+  background: #fffde3;
+  font: 700 clamp(0.75rem, 3vw, 0.9375rem) / 1.35 "Young Serif", Georgia, serif;
+}
+
+.video-viewer-links a, .video-viewer-back {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.video-viewer-back {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+
+body:has(.video-viewer[open]) { overflow: hidden; }
 
 .ticket-label {
   position: absolute;
@@ -145,31 +240,12 @@ a.event-poster { z-index: 1; }
   font: 700 clamp(0.65rem, 1.15vw, 0.85rem) / 1.2 "Young Serif", Georgia, serif;
 }
 
-.poster-viewer form {
-  position: absolute;
-  inset-block-start: 0.5rem;
-  inset-inline-end: 0.5rem;
-}
-
-.poster-viewer-close {
-  display: grid;
-  place-items: center;
-  inline-size: 44px;
-  block-size: 44px;
-  border: 0;
-  padding: 0;
-  background: #fffde3;
-  color: inherit;
-  font: 400 2rem / 1 system-ui, sans-serif;
-  cursor: pointer;
-}
-
 @media (prefers-reduced-motion: no-preference) {
-  .event-poster {
+  .floating-item {
     animation: poster-arrive 460ms ease-out var(--arrival-delay, 0ms) both;
   }
 
-  .event-poster img {
+  .floating-item img {
     animation: poster-settle 520ms cubic-bezier(.2, .65, .35, 1) var(--arrival-delay, 0ms) both;
   }
 }
@@ -199,28 +275,28 @@ a.event-poster { z-index: 1; }
   }
 }
 
-/* Touch layouts keep every poster in the page flow. */
+/* Touch layouts keep every item in the page flow. */
 @media (max-width: 699px), (hover: none) and (pointer: coarse) {
-  .landing.events-open {
+  .landing.gallery-open {
     overflow: visible;
     padding: clamp(1.75rem, 8vw, 3rem) clamp(1rem, 4.5vw, 2rem) 2.5rem;
   }
 
-  .events-open .wordmark, .events-open .site-nav {
+  .gallery-open .wordmark, .gallery-open .site-nav {
     position: static;
     transform: none;
     margin-inline: auto;
   }
 
-  .events-open .wordmark { inline-size: min(100%, 32rem); }
+  .gallery-open .wordmark { inline-size: min(100%, 32rem); }
 
-  .events-open .site-nav {
+  .gallery-open .site-nav {
     inline-size: min(100%, 36rem);
     margin-block: 0.5rem 1.25rem;
     font-size: clamp(0.9375rem, 3.6vw, 1.25rem);
   }
 
-  .event-posters:not([hidden]) {
+  .floating-gallery:not([hidden]) {
     position: relative;
     inset: auto;
     display: grid;
@@ -231,11 +307,22 @@ a.event-poster { z-index: 1; }
     margin-inline: auto;
   }
 
-  .event-poster {
+  .video-gallery:not([hidden]) {
+    grid-template-columns: minmax(0, 1fr);
+    inline-size: min(100%, 32rem);
+  }
+
+  .floating-item {
     position: relative;
     inset: auto;
     inline-size: 100%;
-    aspect-ratio: 4 / 5;
+  }
+
+  .event-poster { aspect-ratio: 4 / 5; }
+  .video-card { aspect-ratio: 16 / 9; }
+
+  .video-card:has(.video-preview) {
+    min-block-size: 200px;
   }
 
   button.event-poster:nth-child(even) { margin-block-start: 0.5rem; }
@@ -267,7 +354,7 @@ a.event-poster { z-index: 1; }
     text-underline-offset: 0.15em;
   }
 
-  .event-poster, .event-poster img {
+  .floating-item, .floating-item img {
     animation-delay: min(var(--arrival-delay, 0ms), 240ms);
   }
 
