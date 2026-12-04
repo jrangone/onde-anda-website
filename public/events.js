@@ -198,6 +198,9 @@ function mountVideo(tile, container, onFailure, preview = false) {
   url.searchParams.set("enablejsapi", "1");
   url.searchParams.set("origin", window.location.origin);
   url.searchParams.set("autoplay", "1");
+  url.searchParams.set("mute", "0");
+  url.searchParams.set("controls", "0");
+  url.searchParams.set("cc_lang_pref", "en");
   url.searchParams.set("playsinline", "1");
   url.searchParams.set("rel", "0");
 
@@ -207,8 +210,6 @@ function mountVideo(tile, container, onFailure, preview = false) {
   iframe.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
   iframe.allowFullscreen = true;
   if (preview) {
-    url.searchParams.set("mute", "1");
-    url.searchParams.set("controls", "0");
     iframe.className = "video-preview";
     iframe.tabIndex = -1;
     iframe.setAttribute("aria-hidden", "true");
@@ -232,9 +233,13 @@ function mountVideo(tile, container, onFailure, preview = false) {
     player = new YT.Player(iframe, {
       events: {
         onReady: ({ target }) => {
-          if (!preview) return;
-          target.mute();
+          target.unMute();
           target.playVideo();
+        },
+        onApiChange: ({ target }) => {
+          if (target.getOptions().includes("captions")) {
+            target.unloadModule?.("captions");
+          }
         },
         onError: handleError,
         onAutoplayBlocked: () => {
@@ -351,7 +356,6 @@ videos.addEventListener("click", event => {
   });
 });
 
-videoViewer.querySelector(".video-viewer-back").addEventListener("click", () => videoViewer.close());
 videoViewer.addEventListener("click", event => {
   if (event.target === videoViewer) videoViewer.close();
 });
