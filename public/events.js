@@ -2,6 +2,13 @@ const landing = document.querySelector(".landing");
 const navigation = document.querySelector(".site-nav");
 const events = document.querySelector("#events");
 const videos = document.querySelector("#videos");
+const music = document.querySelector("#music");
+const musicAudio = music.querySelector("audio");
+const musicStatus = music.querySelector(".music-status");
+const trackLabel = music.querySelector(".music-caption");
+const musicIndicator = document.createElement("span");
+musicIndicator.className = "music-indicator";
+musicIndicator.setAttribute("aria-hidden", "true");
 const posterViewer = document.querySelector(".poster-viewer");
 const enlargedPoster = posterViewer.querySelector("img");
 const videoViewer = document.querySelector(".video-viewer");
@@ -17,6 +24,7 @@ const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 const galleries = [
   { section: events, height: 340, aspectRatio: 4 / 5 },
   { section: videos, height: 266, aspectRatio: 16 / 9 },
+  { section: music, height: 220, aspectRatio: 1 },
 ].map(gallery => ({
   ...gallery,
   toggle: navigation.querySelector(`[aria-controls="${gallery.section.id}"]`),
@@ -34,6 +42,7 @@ const galleries = [
 }));
 
 let activeGallery = null;
+let selectedTrack = null;
 let stopPreview = null;
 let stopViewer = null;
 let youtubeApi;
@@ -68,6 +77,7 @@ function revealPosition(left, top, width, height, zone) {
 
 function placeItems(time = 0, moving = false, revealEase = 1) {
   const activeItem = hoveredItem || focusedItem;
+  const isMusic = activeGallery.section === music;
   for (const item of activeGallery.items) {
     const { element, index, position } = item;
     const { x, y, width, height, zone } = position;
@@ -83,12 +93,14 @@ function placeItems(time = 0, moving = false, revealEase = 1) {
     let top = zone === "above" ? Math.min(aimY, bounds.top - height)
       : zone === "below" ? Math.max(aimY, bounds.bottom) : aimY;
 
+    if (isMusic) top = Math.min(top, bounds.height - height);
+
     if (staysInView) {
       left = clamp(left, 12, bounds.width - width - 12);
       top = clamp(top, 12, bounds.height - height - 12);
     }
 
-    const target = item === activeItem ? 1 : 0;
+    const target = item === activeItem || element === selectedTrack ? 1 : 0;
     // Follow a smoothed target so a reveal accelerates gently from rest.
     item.revealLead += (target - item.revealLead) * revealEase;
     item.reveal += (item.revealLead - item.reveal) * revealEase;
@@ -112,9 +124,15 @@ function arrangeItems() {
   const lastLabel = navigation.lastElementChild.getBoundingClientRect();
   const gap = 6;
   scale = Math.min(scene.width / 1680, scene.height / 1050);
+  let bottomEdge = scene.height;
+  if (activeGallery.section === music) {
+    const caption = trackLabel.getBoundingClientRect();
+    const lineHeight = parseFloat(getComputedStyle(trackLabel).lineHeight);
+    bottomEdge = caption.bottom - scene.top - Math.max(caption.height, lineHeight) - gap;
+  }
   bounds = {
     width: scene.width,
-    height: scene.height,
+    height: bottomEdge,
     left: firstLabel.left - scene.left - gap,
     right: lastLabel.right - scene.left + gap,
     top: nav.top - scene.top - gap,
@@ -270,6 +288,11 @@ function showGallery(gallery) {
   setHoveredItem(null);
   focusedItem = null;
   if (activeGallery) {
+    if (activeGallery.section === music) {
+      musicAudio.pause();
+      selectedTrack?.setAttribute("aria-pressed", "false");
+      musicStatus.textContent = "";
+    }
     activeGallery.section.hidden = true;
     activeGallery.toggle.setAttribute("aria-expanded", "false");
     for (const item of activeGallery.items) {
@@ -365,6 +388,53 @@ videoViewer.addEventListener("close", () => {
   if (activeGallery?.section === videos) startPreview();
 });
 
+music.addEventListener("click", async event => {
+  const tile = event.target.closest(".music-tile");
+  if (!tile) return;
+
+  musicStatus.textContent = "";
+  if (selectedTrack !== tile) {
+    musicAudio.pause();
+    if (musicAudio.hasAttribute("src")) {
+      musicAudio.removeAttribute("src");
+      musicAudio.load();
+    }
+    selectedTrack?.setAttribute("aria-pressed", "false");
+    selectedTrack = tile;
+    selectedTrack.append(musicIndicator);
+    trackLabel.textContent = tile.getAttribute("aria-label");
+    if (reducedMotion.matches && !stackedLayout.matches) placeItems();
+  }
+
+  // Add data-audio to a tile when its audio file is available.
+  const source = tile.dataset.audio;
+  if (!source) {
+    musicStatus.textContent = "Audio coming soon.";
+    return;
+  }
+  if (!musicAudio.paused) {
+    musicAudio.pause();
+    return;
+  }
+
+  if (!musicAudio.hasAttribute("src")) musicAudio.src = source;
+  try {
+    await musicAudio.play();
+  } catch (error) {
+    if (error.name !== "AbortError" && selectedTrack === tile && activeGallery?.section === music) {
+      musicStatus.textContent = "This track is unavailable right now.";
+    }
+  }
+});
+
+for (const event of ["playing", "pause", "ended", "error"]) {
+  musicAudio.addEventListener(event, () => {
+    if (!selectedTrack?.dataset.audio) return;
+    const playing = !musicAudio.paused && !musicAudio.ended && !musicAudio.error;
+    selectedTrack.setAttribute("aria-pressed", String(playing));
+  });
+}
+
 document.addEventListener("keydown", event => {
   if (event.key === "Escape" && activeGallery && !posterViewer.open && !videoViewer.open) {
     const { toggle } = activeGallery;
@@ -380,8 +450,13 @@ resize.observe(landing);
 resize.observe(navigation);
 resize.observe(navigation.firstElementChild);
 resize.observe(navigation.lastElementChild);
+resize.observe(trackLabel);
 reducedMotion.addEventListener("change", () => {
   if (reducedMotion.matches) clearPreview();
   updateMotion();
 });
 stackedLayout.addEventListener("change", updateMotion);
+
+if (window.location.hash === "#music") {
+  showGallery(galleries.find(gallery => gallery.section === music));
+}

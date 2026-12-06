@@ -43,11 +43,11 @@ body {
 .site-nav {
   position: absolute;
   z-index: 2;
-  inset-inline-start: calc(50% + 15 * var(--design-unit));
+  inset-inline-start: 50%;
   inset-block-start: calc(50% + 73 * var(--design-unit));
   inline-size: calc(1356 * var(--design-unit));
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: 1fr 2fr 1fr;
   place-items: center;
   transform: translate(-50%, -50%);
   font: 700 clamp(0.875rem, calc(25 * var(--design-unit)), 2rem) / 1.35 "Young Serif", Georgia, serif;
@@ -66,12 +66,12 @@ body {
 
 .gallery-toggle:hover, .gallery-toggle[aria-expanded="true"] { color: #475f3c; }
 
-.gallery-toggle, .event-poster, .poster-viewer-frame, .video-tile {
+.gallery-toggle, .event-poster, .poster-viewer-frame, .video-tile, .music-tile {
   -webkit-tap-highlight-color: transparent;
 }
 
 .gallery-toggle:focus-visible, .event-poster:focus-visible, .poster-viewer-frame:focus-visible,
-.video-tile:focus-visible, .video-viewer:focus-visible, .video-watch-link:focus-visible {
+.video-tile:focus-visible, .music-tile:focus-visible, .video-viewer:focus-visible, .video-watch-link:focus-visible {
   outline: none;
 }
 
@@ -83,7 +83,7 @@ body {
 }
 
 .event-poster:focus-visible img, .poster-viewer-frame:focus-visible img,
-.video-tile:focus-visible img, .video-tile:focus-visible + .video-preview {
+.music-tile:focus-visible img, .video-tile:focus-visible img, .video-tile:focus-visible + .video-preview {
   filter: brightness(1.2);
 }
 
@@ -114,9 +114,10 @@ body {
 }
 
 a.event-poster { z-index: 1; }
-.event-poster:focus-visible { z-index: 2; }
+.event-poster:focus-visible, .music-tile:focus-visible { z-index: 2; }
 .video-card:focus-within { z-index: 2; }
 .floating-item[data-hovered] { z-index: 3; }
+.music-tile:has(.music-indicator) { z-index: 4; }
 
 .video-tile {
   display: block;
@@ -133,6 +134,64 @@ a.event-poster { z-index: 1; }
   inline-size: 100%;
   block-size: 100%;
   object-fit: contain;
+}
+
+.music-tile img {
+  display: block;
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+.music-indicator {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: 50%;
+  inset-inline-start: 50%;
+  inline-size: 26%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  background: url("assets/music/play.svg") center / contain no-repeat;
+  pointer-events: none;
+}
+
+.music-tile[aria-pressed="true"] .music-indicator {
+  background-image: url("assets/music/pause-background.svg");
+}
+
+.music-tile[aria-pressed="true"] .music-indicator::before,
+.music-tile[aria-pressed="true"] .music-indicator::after {
+  content: "";
+  position: absolute;
+  inset-block: 21%;
+  inline-size: 10.5%;
+  border-radius: 1rem;
+  background: #fafafa;
+}
+
+.music-indicator::before { inset-inline-start: 31.5%; }
+.music-indicator::after { inset-inline-end: 31.5%; }
+
+.music-caption {
+  position: absolute;
+  z-index: 5;
+  inset-inline-start: calc(50% + 11 * var(--design-unit));
+  inset-block-end: calc(15 * var(--design-unit));
+  inline-size: min(calc(100% - 2rem), calc(682 * var(--design-unit)));
+  transform: translateX(-50%);
+  text-align: center;
+  font: 700 clamp(0.875rem, calc(25 * var(--design-unit)), 2rem) / 1.35 "Young Serif", Georgia, serif;
+}
+
+.music-status {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .video-preview {
@@ -303,6 +362,20 @@ body:has(.video-viewer[open]) { overflow: hidden; }
   }
 
   .event-poster { aspect-ratio: 4 / 5; }
+  .music-tile { aspect-ratio: 1; }
+
+  .music-caption {
+    position: fixed;
+    inset-inline-start: 50%;
+    inset-block-end: max(0.75rem, env(safe-area-inset-bottom));
+    inline-size: max-content;
+    max-inline-size: calc(100% - 2rem);
+  }
+
+  .music-caption:not(:empty) {
+    padding: 0.45rem 0.7rem;
+    background: #fffde3;
+  }
   .video-card { aspect-ratio: 16 / 9; }
 
   .video-card:has(.video-preview) {
