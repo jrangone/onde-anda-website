@@ -1,11 +1,16 @@
 const landing = document.querySelector(".landing");
 const navigation = document.querySelector(".site-nav");
+const stickerCursor = document.querySelector(".sticker-cursor");
+const supportsStickerCursor = typeof stickerCursor.showPopover === "function";
+const brand = document.querySelector(".brand");
 const events = document.querySelector("#events");
 const videos = document.querySelector("#videos");
 const music = document.querySelector("#music");
 const musicAudio = music.querySelector("audio");
 const musicStatus = music.querySelector(".music-status");
 const trackLabel = music.querySelector(".music-caption");
+const trackNames = Array.from(music.querySelectorAll(".music-tile"), tile => tile.getAttribute("aria-label"));
+const captionMeasure = document.createElement("canvas").getContext("2d");
 const musicIndicator = document.createElement("span");
 musicIndicator.className = "music-indicator";
 musicIndicator.setAttribute("aria-hidden", "true");
@@ -20,24 +25,17 @@ const previewCard = videos.querySelector("[data-preview]");
 const stackedLayout = window.matchMedia("(max-width: 699px), (hover: none) and (pointer: coarse)");
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
-// Collage positions use the 1680 × 1050 Figma frame.
-const galleries = [
-  { section: events, height: 340, aspectRatio: 4 / 5 },
-  { section: videos, height: 266, aspectRatio: 16 / 9 },
-  { section: music, height: 220, aspectRatio: 1 },
-].map(gallery => ({
-  ...gallery,
-  toggle: navigation.querySelector(`[aria-controls="${gallery.section.id}"]`),
-  items: Array.from(gallery.section.querySelectorAll(".floating-item"), (element, index) => {
-    const [x, y, zone] = element.dataset.desktop.split(" ");
-    return {
-      element,
-      index,
-      desktop: { x: Number(x), y: Number(y), zone },
-      position: null,
-      revealLead: 0,
-      reveal: 0,
-    };
+// The desktop composition uses the coordinates in the 1680 × 1050 Figma frame.
+const stageWidth = 1680;
+const stageHeight = 1050;
+const galleries = [events, videos, music].map(section => ({
+  section,
+  stage: section.querySelector(".gallery-stage"),
+  cardHeight: Number.parseFloat(section.style.getPropertyValue("--card-height")),
+  toggle: navigation.querySelector(`[aria-controls="${section.id}"]`),
+  items: Array.from(section.querySelectorAll("[data-figma]"), (element, index) => {
+    const [x, y, width = Number(section.dataset.cardWidth)] = element.dataset.figma.split(" ").map(Number);
+    return { element, index, x, y, width, revealLead: 0, reveal: 0 };
   }),
 }));
 
@@ -54,104 +52,58 @@ let previousTime = 0;
 let cursor = { x: 0, y: 0 };
 let follow = { x: 0, y: 0 };
 let scale = 1;
-let bounds;
+let stageOffset = { x: 0, y: 0 };
+let availableWidth = 0;
 
 function clamp(value, minimum, maximum) {
   return Math.min(Math.max(value, minimum), maximum);
 }
 
-function revealPosition(left, top, width, height, zone) {
-  const leftEdge = zone === "right" ? bounds.right : 0;
-  const rightEdge = zone === "left" ? bounds.left : bounds.width;
-  const topEdge = zone === "below" ? bounds.bottom : 0;
-  const bottomEdge = zone === "above" ? bounds.top : bounds.height;
-  const fit = Math.min(1, (rightEdge - leftEdge) / width, (bottomEdge - topEdge) / height);
-  const gutterX = clamp((rightEdge - leftEdge - width * fit) / 2, 0, 12);
-  const gutterY = clamp((bottomEdge - topEdge - height * fit) / 2, 0, 12);
-  return {
-    left: clamp(left, leftEdge + gutterX, rightEdge - width * fit - gutterX),
-    top: clamp(top, topEdge + gutterY, bottomEdge - height * fit - gutterY),
-    fit,
-  };
-}
-
 function placeItems(time = 0, moving = false, revealEase = 1) {
   const activeItem = hoveredItem || focusedItem;
-  const isMusic = activeGallery.section === music;
-  for (const item of activeGallery.items) {
-    const { element, index, position } = item;
-    const { x, y, width, height, zone } = position;
+  const { section, stage, cardHeight, items } = activeGallery;
+  const stageBounds = activeItem || (section === music && selectedTrack) || items.some(item => item.reveal > 0)
+    ? stage.getBoundingClientRect()
+    : null;
+  const frameTop = stageBounds ? Math.max(0, -stageBounds.top) : 0;
+  const frameBottom = stageBounds ? Math.min(stageBounds.height, innerHeight - stageBounds.top) : 0;
+  for (const item of items) {
+    const { element, index, x, y, width } = item;
     const phase = index * 1.71;
-    const staysInView = element.hasAttribute("href") || element === previewCard;
-    const strength = staysInView ? 0.5 : 0.68 + (index % 4) * 0.11;
-    const drift = moving ? (staysInView ? 8 : 11) * scale : 0;
-    const aimX = x + follow.x * 90 * scale * strength + Math.sin(time / 1900 + phase) * drift;
-    const aimY = y + follow.y * 63 * scale * strength + Math.cos(time / 2200 + phase) * drift;
-
-    let left = zone === "left" ? Math.min(aimX, bounds.left - width)
-      : zone === "right" ? Math.max(aimX, bounds.right) : aimX;
-    let top = zone === "above" ? Math.min(aimY, bounds.top - height)
-      : zone === "below" ? Math.max(aimY, bounds.bottom) : aimY;
-
-    if (isMusic) top = Math.min(top, bounds.height - height);
-
-    if (staysInView) {
-      left = clamp(left, 12, bounds.width - width - 12);
-      top = clamp(top, 12, bounds.height - height - 12);
-    }
+    const drift = moving ? 3 : 0;
+    const left = stageOffset.x + (x + follow.x * 8 + Math.sin(time / 1900 + phase) * drift) * scale;
+    const top = stageOffset.y + (y + follow.y * 5 + Math.cos(time / 2200 + phase) * drift) * scale;
 
     const target = item === activeItem || element === selectedTrack ? 1 : 0;
-    // Follow a smoothed target so a reveal accelerates gently from rest.
+    // Keep the Figma positions at rest. Hover brings clipped edges into view.
     item.revealLead += (target - item.revealLead) * revealEase;
     item.reveal += (item.revealLead - item.reveal) * revealEase;
-    if (Math.abs(target - item.reveal) < 0.001) item.reveal = target;
-
-    let zoom = 1;
-    if (item.reveal > 0 && !staysInView) {
-      const revealed = revealPosition(left, top, width, height, zone);
-      left += (revealed.left - left) * item.reveal;
-      top += (revealed.top - top) * item.reveal;
-      zoom += (revealed.fit - zoom) * item.reveal;
+    if (target === 0 && item.reveal < 0.001) item.reveal = 0;
+    const revealedLeft = clamp(left, 0, availableWidth - width * scale);
+    const shownLeft = left + (revealedLeft - left) * item.reveal;
+    let revealedTop = Math.max(top, 0);
+    if (stageBounds && item.reveal > 0) {
+      revealedTop = clamp(top, frameTop, Math.max(frameTop, frameBottom - cardHeight * scale));
     }
-    element.style.transform = `translate(${left}px, ${top}px) scale(${zoom})`;
+    const shownTop = top + (revealedTop - top) * item.reveal;
+    if (section === events || section === music) {
+      element.toggleAttribute("data-revealing", item.reveal > 0 && (shownLeft !== left || shownTop !== top));
+    }
+    element.style.transform = `translate(${shownLeft}px, ${shownTop}px)`;
   }
 }
 
 function arrangeItems() {
-  const scene = landing.getBoundingClientRect();
-  const nav = navigation.getBoundingClientRect();
-  const firstLabel = navigation.firstElementChild.getBoundingClientRect();
-  const lastLabel = navigation.lastElementChild.getBoundingClientRect();
-  const gap = 6;
-  scale = Math.min(scene.width / 1680, scene.height / 1050);
-  let bottomEdge = scene.height;
-  if (activeGallery.section === music) {
-    const caption = trackLabel.getBoundingClientRect();
-    const lineHeight = parseFloat(getComputedStyle(trackLabel).lineHeight);
-    bottomEdge = caption.bottom - scene.top - Math.max(caption.height, lineHeight) - gap;
-  }
-  bounds = {
-    width: scene.width,
-    height: bottomEdge,
-    left: firstLabel.left - scene.left - gap,
-    right: lastLabel.right - scene.left + gap,
-    top: nav.top - scene.top - gap,
-    bottom: nav.bottom - scene.top + gap,
+  const scene = activeGallery.stage.getBoundingClientRect();
+  const logo = brand.getBoundingClientRect();
+  scale = logo.width / 800;
+  availableWidth = scene.width;
+  stageOffset = {
+    x: (scene.width - stageWidth * scale) / 2,
+    y: logo.top - scene.top + (logo.height - stageHeight * scale) / 2,
   };
-
-  const preferredHeight = activeGallery.height * scale;
-  const height = Math.min(preferredHeight, bounds.top - 12, bounds.height - bounds.bottom - 12);
-  const width = height * activeGallery.aspectRatio;
-  const offsetX = (scene.width - 1680 * scale) / 2;
-  const offsetY = (scene.height - 1050 * scale) / 2;
-
-  for (const item of activeGallery.items) {
-    const { desktop, element } = item;
-    const x = offsetX + desktop.x * scale - width / 2;
-    const y = offsetY + desktop.y * scale - height / 2;
-    item.position = { x, y, width, height, zone: desktop.zone };
-    element.style.width = `${width}px`;
-    element.style.height = `${height}px`;
+  for (const { element, width } of activeGallery.items) {
+    element.style.width = `${width * scale}px`;
   }
   placeItems();
 }
@@ -175,8 +127,8 @@ function updateMotion() {
     setHoveredItem(null);
     for (const { element } of activeGallery.items) {
       element.style.removeProperty("width");
-      element.style.removeProperty("height");
       element.style.removeProperty("transform");
+      element.removeAttribute("data-revealing");
     }
     return;
   }
@@ -279,6 +231,63 @@ function startPreview() {
   }, true);
 }
 
+function setupStickerCursor() {
+  if (!supportsStickerCursor) return;
+
+  const stickers = Array.from(stickerCursor.children);
+  for (let i = stickers.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [stickers[i], stickers[j]] = [stickers[j], stickers[i]];
+  }
+
+  // Clicks start at the beginning of the shuffled loop.
+  let index = stickers.length - 1;
+  stickers[index].hidden = false;
+
+  function hideSticker() {
+    if (stickerCursor.matches(":popover-open")) stickerCursor.hidePopover();
+  }
+
+  function moveSticker(event) {
+    const sticker = stickers[index];
+    if (event.pointerType !== "mouse" || event.target instanceof HTMLIFrameElement || !sticker.naturalWidth) {
+      hideSticker();
+      return;
+    }
+
+    stickerCursor.style.translate = `${event.clientX}px ${event.clientY}px`;
+    if (!stickerCursor.matches(":popover-open")) stickerCursor.showPopover();
+  }
+
+  navigation.addEventListener("click", event => {
+    if (!event.target.closest(".gallery-toggle")) return;
+
+    stickers[index].hidden = true;
+    index = (index + 1) % stickers.length;
+    stickers[index].hidden = false;
+    if (!stickers[index].naturalWidth) hideSticker();
+  });
+
+  document.addEventListener("pointermove", moveSticker, { passive: true });
+  document.addEventListener("pointerdown", moveSticker, { passive: true });
+  document.addEventListener("pointerout", event => {
+    if (!event.relatedTarget || event.relatedTarget instanceof HTMLIFrameElement) hideSticker();
+  });
+  window.addEventListener("blur", hideSticker);
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) hideSticker();
+  });
+}
+
+function showViewer(dialog) {
+  const stickerVisible = supportsStickerCursor && stickerCursor.matches(":popover-open");
+  if (stickerVisible) stickerCursor.hidePopover();
+  dialog.showModal();
+  if (stickerVisible) stickerCursor.showPopover();
+}
+
+setupStickerCursor();
+
 function clearPreview() {
   stopPreview?.();
   stopPreview = null;
@@ -298,6 +307,7 @@ function showGallery(gallery) {
     for (const item of activeGallery.items) {
       item.revealLead = 0;
       item.reveal = 0;
+      item.element.removeAttribute("data-revealing");
     }
   }
   clearPreview();
@@ -309,6 +319,7 @@ function showGallery(gallery) {
   landing.classList.toggle("gallery-open", Boolean(gallery));
   cursor = { x: 0, y: 0 };
   updateMotion();
+  sizeMusicCaption();
   if (gallery?.section === videos) startPreview();
 }
 
@@ -340,9 +351,8 @@ landing.addEventListener("pointermove", event => {
   }
 
   if (reducedMotion.matches) return;
-  const box = landing.getBoundingClientRect();
-  cursor.x = ((event.clientX - box.left) / box.width) * 2 - 1;
-  cursor.y = ((event.clientY - box.top) / box.height) * 2 - 1;
+  cursor.x = (event.clientX / innerWidth) * 2 - 1;
+  cursor.y = (event.clientY / innerHeight) * 2 - 1;
 });
 landing.addEventListener("pointerleave", () => {
   setHoveredItem(null);
@@ -357,7 +367,7 @@ events.addEventListener("click", event => {
   enlargedPoster.src = image.currentSrc || image.src;
   enlargedPoster.alt = image.alt;
   setHoveredItem(null);
-  posterViewer.showModal();
+  showViewer(posterViewer);
 });
 
 posterViewer.addEventListener("click", () => posterViewer.close());
@@ -372,7 +382,7 @@ videos.addEventListener("click", event => {
   videoCover.src = image.currentSrc || image.src;
   videoStatus.hidden = true;
   watchLink.href = `https://www.youtube.com/watch?v=${tile.dataset.videoId}`;
-  videoViewer.showModal();
+  showViewer(videoViewer);
   stopViewer = mountVideo(tile, videoPlayer, () => {
     stopViewer = null;
     videoStatus.hidden = false;
@@ -387,6 +397,20 @@ videoViewer.addEventListener("close", () => {
   stopViewer = null;
   if (activeGallery?.section === videos) startPreview();
 });
+
+function sizeMusicCaption() {
+  if (music.hidden || !captionMeasure) return;
+
+  trackLabel.style.removeProperty("font-size");
+  const width = trackLabel.clientWidth - 1;
+  const { fontSize, fontWeight, fontFamily } = getComputedStyle(trackLabel);
+  captionMeasure.font = `${fontWeight} ${fontSize} ${fontFamily}`;
+  // Use the longest rendered title to set one size for every track at this width.
+  const longest = Math.max(...trackNames.map(name => captionMeasure.measureText(name).width));
+  if (width > 0 && longest > width) {
+    trackLabel.style.fontSize = `${Number.parseFloat(fontSize) * width / longest}px`;
+  }
+}
 
 music.addEventListener("click", async event => {
   const tile = event.target.closest(".music-tile");
@@ -445,12 +469,11 @@ document.addEventListener("keydown", event => {
 
 const resize = new ResizeObserver(() => {
   if (activeGallery && !stackedLayout.matches) arrangeItems();
+  sizeMusicCaption();
 });
 resize.observe(landing);
-resize.observe(navigation);
-resize.observe(navigation.firstElementChild);
-resize.observe(navigation.lastElementChild);
-resize.observe(trackLabel);
+resize.observe(brand);
+document.fonts.ready.then(sizeMusicCaption);
 reducedMotion.addEventListener("change", () => {
   if (reducedMotion.matches) clearPreview();
   updateMotion();

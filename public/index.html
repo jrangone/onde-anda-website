@@ -5,221 +5,244 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="Onde Anda is a SE London-based music collective.">
     <title>Onde Anda</title>
-    <link rel="stylesheet" href="styles.css?v=3553dd9415">
-    <script src="events.js?v=5c5beeab58" defer></script>
+    <link rel="stylesheet" href="styles.css?v=f27b51b576">
+    <script src="events.js?v=0c71cef8d4" defer></script>
   </head>
   <body>
     <main class="landing">
-      <h1 class="wordmark">
-        <img src="assets/wordmark.svg" width="1108" height="156" alt="Onde Anda">
-      </h1>
+      <div class="brand">
+        <h1 class="wordmark">
+          <img src="assets/onde-anda-enhanced.png" width="1254" height="1254" alt="Onde Anda">
+        </h1>
 
-      <nav class="site-nav" aria-label="Sections">
-        <button class="gallery-toggle" type="button" aria-controls="events" aria-expanded="false">Events</button>
-        <button class="gallery-toggle" type="button" aria-controls="videos" aria-expanded="false">Video</button>
-        <button class="gallery-toggle" type="button" aria-controls="music" aria-expanded="false">Music</button>
-      </nav>
+        <nav class="site-nav" aria-label="Sections">
+          <button class="gallery-toggle" type="button" aria-label="Events" aria-controls="events" aria-expanded="false" style="--x: 270; --y: 675; --w: 260; --h: 125">
+            <svg viewBox="270 675 260 125" aria-hidden="true" focusable="false">
+              <defs><path id="events-arc" d="M 276.873 738.289 A 360 360 0 0 0 523.127 738.289"/></defs>
+              <text><textPath href="#events-arc" startOffset="50%">Events</textPath></text>
+            </svg>
+          </button>
+          <button class="gallery-toggle" type="button" aria-label="Video" aria-controls="videos" aria-expanded="false" style="--x: 50; --y: 66; --w: 192; --h: 202">
+            <svg viewBox="50 66 192 202" aria-hidden="true" focusable="false">
+              <defs><path id="videos-arc" d="M 102.499 254.899 A 331 331 0 0 1 229.522 116.278"/></defs>
+              <text><textPath href="#videos-arc" startOffset="50%">Video</textPath></text>
+            </svg>
+          </button>
+          <button class="gallery-toggle" type="button" aria-label="Music" aria-controls="music" aria-expanded="false" style="--x: 572; --y: 84; --w: 192; --h: 215">
+            <svg viewBox="572 84 192 215" aria-hidden="true" focusable="false">
+              <defs><path id="music-arc" d="M 599.201 135.652 A 331 331 0 0 1 711.038 286.791"/></defs>
+              <text><textPath href="#music-arc" startOffset="50%">Music</textPath></text>
+            </svg>
+          </button>
+        </nav>
+      </div>
 
-      <section class="floating-gallery event-posters" id="events" aria-label="Onde Anda event posters" hidden>
-        <a class="floating-item event-poster" href="https://ra.co/events/2579118" aria-label="Tickets for Bunker Club on 4 December" style="--arrival-delay: 0ms" data-desktop="1205 812 below">
-          <img src="assets/posters/2026-12-04-bunker-club.jpg" alt="Onde Anda at Bunker Club, 4 December 2026" loading="lazy" decoding="async">
-          <span class="ticket-label" aria-hidden="true">Tickets</span>
-        </a>
-        <a class="floating-item event-poster" href="https://link.dice.fm/l515cb712884" aria-label="Tickets for Paper Dress Vintage on 19 December" style="--arrival-delay: 40ms" data-desktop="1485 850 below">
-          <img src="assets/posters/2026-12-19-paper-dress-vintage.jpg" alt="Onde Anda at Paper Dress Vintage, 19 December 2026" loading="lazy" decoding="async">
-          <span class="ticket-label" aria-hidden="true">Tickets</span>
-        </a>
-        <button class="floating-item event-poster" type="button" aria-haspopup="dialog" style="--arrival-delay: 2185ms" data-desktop="596 825.5 below">
-          <img src="assets/deptford-poster.jpg" alt="Onde Anda poster for 29 March 2024 at Bunker Club in Deptford" loading="lazy" decoding="async">
-        </button>
-        <button class="floating-item event-poster" type="button" aria-haspopup="dialog" style="--arrival-delay: 2380ms" data-desktop="136 752.5 left">
-          <img src="assets/posters/flyer-220225.jpg" alt="Blue Onde Anda flyer with bright orange lettering" loading="lazy" decoding="async">
-        </button>
-        <button class="floating-item event-poster" type="button" aria-haspopup="dialog" style="--arrival-delay: 975ms" data-desktop="347 917.5 below">
-          <img src="assets/posters/locandina-7-dic.jpg" alt="Onde Anda flyer with a figure surrounded by flames" loading="lazy" decoding="async">
-        </button>
-        <button class="floating-item event-poster" type="button" aria-haspopup="dialog" style="--arrival-delay: 585ms" data-desktop="205 950 below">
-          <img src="assets/posters/locandina-del-nano.jpg" alt="Onde Anda flyer with a red car and a castle" loading="lazy" decoding="async">
-        </button>
-        <button class="floating-item event-poster" type="button" aria-haspopup="dialog" style="--arrival-delay: 195ms" data-desktop="211 304.5 above">
-          <img src="assets/posters/note-19-jun-2024-front.jpg" alt="Onde Anda flyer for Est Bar in Milan" loading="lazy" decoding="async">
-        </button>
-        <button class="floating-item event-poster" type="button" aria-haspopup="dialog" style="--arrival-delay: 1365ms" data-desktop="159 453.5 left">
-          <img src="assets/posters/nota-26-set-2024.jpg" alt="Orange Onde Anda flyer with purple dancers" loading="lazy" decoding="async">
-        </button>
-        <button class="floating-item event-poster" type="button" aria-haspopup="dialog" style="--arrival-delay: 1600ms" data-desktop="567.5 980 below">
-          <img src="assets/posters/pink-cropped.jpg" alt="Pink Onde Anda poster with an illustrated face" loading="lazy" decoding="async">
-        </button>
-        <button class="floating-item event-poster" type="button" aria-haspopup="dialog" style="--arrival-delay: 1755ms" data-desktop="483 345.5 above">
-          <img src="assets/posters/nota-1-set-2024-front.jpg" alt="Onde Anda flyer with green lettering and an illustrated landscape" loading="lazy" decoding="async">
-        </button>
-        <button class="floating-item event-poster" type="button" aria-haspopup="dialog" style="--arrival-delay: 1170ms" data-desktop="807.5 1021.5 below">
-          <img src="assets/posters/stars-cropped.jpg" alt="Onde Anda flyer with a dancing figure against a starry sky" loading="lazy" decoding="async">
-        </button>
-        <button class="floating-item event-poster" type="button" aria-haspopup="dialog" style="--arrival-delay: 780ms" data-desktop="747 109.5 above">
-          <img src="assets/posters/onde-anda.jpg" alt="Onde Anda flyer with a red room and a record" loading="lazy" decoding="async">
-        </button>
-        <button class="floating-item event-poster" type="button" aria-haspopup="dialog" style="--arrival-delay: 1950ms" data-desktop="481 126.5 above">
-          <img src="assets/posters/poster-camera.jpg" alt="Onde Anda flyer with a roaring tiger" loading="lazy" decoding="async">
-        </button>
-        <button class="floating-item event-poster" type="button" aria-haspopup="dialog" style="--arrival-delay: 430ms" data-desktop="1030.5 102.5 above">
-          <img src="assets/posters/2026-04-03-bunker-club.jpg" alt="Onde Anda No. 24 at Bunker Club, 3 April 2026" loading="lazy" decoding="async">
-        </button>
-        <button class="floating-item event-poster" type="button" aria-haspopup="dialog" style="--arrival-delay: 1015ms" data-desktop="1234.5 217.5 above">
-          <img src="assets/posters/2026-04-25-bunker-club.jpg" alt="Onde Anda at Bunker Club, 25 April 2026" loading="lazy" decoding="async">
-        </button>
-        <button class="floating-item event-poster" type="button" aria-haspopup="dialog" style="--arrival-delay: 390ms" data-desktop="1524.5 142.5 above">
-          <img src="assets/posters/2026-06-13-bunker-club.jpg" alt="Onde Anda at Bunker Club, 13 June 2026" loading="lazy" decoding="async">
-        </button>
-        <button class="floating-item event-poster" type="button" aria-haspopup="dialog" style="--arrival-delay: 2145ms" data-desktop="1580 355.5 above">
-          <img src="assets/posters/2026-06-20-est-bar.jpg" alt="Onde Anda at Est Bar in Milan, 20 June 2026" loading="lazy" decoding="async">
-        </button>
-        <button class="floating-item event-poster" type="button" aria-haspopup="dialog" style="--arrival-delay: 1795ms" data-desktop="890.5 394 above">
-          <img src="assets/posters/2026-09-05-paper-dress-vintage.jpg" alt="Onde Anda at Paper Dress Vintage, 5 September 2026" loading="lazy" decoding="async">
-        </button>
-        <button class="floating-item event-poster" type="button" aria-haspopup="dialog" style="--arrival-delay: 625ms" data-desktop="1165 405 above">
-          <img src="assets/posters/2026-09-26-bunker-club-anniversary.jpg" alt="Onde Anda third anniversary at Bunker Club, 26 September 2026" loading="lazy" decoding="async">
-        </button>
-        <button class="floating-item event-poster" type="button" aria-haspopup="dialog" style="--arrival-delay: 1560ms" data-desktop="1450 397.5 above">
-          <img src="assets/posters/2026-10-24-bunker-club.jpg" alt="Onde Anda No. 28 at Bunker Club, 24 October 2026" loading="lazy" decoding="async">
-        </button>
-        <button class="floating-item event-poster" type="button" aria-haspopup="dialog" style="--arrival-delay: 1405ms" data-desktop="1640 675 right">
-          <img src="assets/posters/2026-11-14-vespers.jpg" alt="Onde Anda at Vespers, 14 November 2026" loading="lazy" decoding="async">
-        </button>
-        <button class="floating-item event-poster" type="button" aria-haspopup="dialog" style="--arrival-delay: 820ms" data-desktop="1144 807 below">
-          <img src="assets/posters/2026-11-27-farrs-pub.jpg" alt="Onde Anda at Farrs Pub, 27 November 2026" loading="lazy" decoding="async">
-        </button>
-        <button class="floating-item event-poster" type="button" aria-haspopup="dialog" style="--arrival-delay: 2340ms" data-desktop="1005.5 965 below">
-          <img src="assets/posters/late-2026-calendar.jpg" alt="Onde Anda late-2026 event calendar" loading="lazy" decoding="async">
-        </button>
-      </section>
-
-      <section class="floating-gallery video-gallery" id="videos" aria-label="Onde Anda videos" hidden>
-        <div class="floating-item video-card" data-desktop="1374.5 392 above" style="--arrival-delay: 0ms" data-preview>
-          <button class="video-tile" type="button" aria-haspopup="dialog" data-video-id="8RCKm9dVXWM">
-            <img src="assets/videos/primavera.jpg" width="1280" height="720" alt="Primavera" loading="lazy" decoding="async">
+      <section class="floating-gallery event-posters" id="events" data-card-width="234.75" aria-label="Onde Anda event posters" style="--card-height: 293.25; --figma-bottom: 1238.25" hidden>
+        <div class="gallery-stage">
+          <button data-figma="47.125 58.875" class="floating-item event-poster" type="button" aria-haspopup="dialog" style="--arrival-delay: 195ms">
+            <img src="assets/posters/2026-04-25-bunker-club.jpg" width="1440" height="1822" alt="Onde Anda at Bunker Club, 25 April 2026" loading="lazy" decoding="async">
           </button>
-        </div>
-        <div class="floating-item video-card" data-desktop="726.5 817 below" style="--arrival-delay: 460ms">
-          <button class="video-tile" type="button" aria-haspopup="dialog" data-video-id="CuywROzvo4w">
-            <img src="assets/videos/braziu.jpg" width="1280" height="720" alt="Braziu" loading="lazy" decoding="async">
+          <button data-figma="69.125 221.875" class="floating-item event-poster" type="button" aria-haspopup="dialog" style="--arrival-delay: 160ms">
+            <img src="assets/posters/nota-1-set-2024-front.jpg" width="1372" height="1800" alt="Onde Anda flyer with green lettering and an illustrated landscape" loading="lazy" decoding="async">
           </button>
-        </div>
-        <div class="floating-item video-card" data-desktop="1034 739 below" style="--arrival-delay: 265ms">
-          <button class="video-tile" type="button" aria-haspopup="dialog" data-video-id="q2QjEZuix4U">
-            <img src="assets/videos/house.jpg" width="1280" height="720" alt="House" loading="lazy" decoding="async">
+          <button data-figma="1475.125 -6.125" class="floating-item event-poster" type="button" aria-haspopup="dialog" style="--arrival-delay: 515ms">
+            <img src="assets/posters/2026-04-03-bunker-club.jpg" width="1440" height="1735" alt="Onde Anda No. 24 at Bunker Club, 3 April 2026" loading="lazy" decoding="async">
           </button>
-        </div>
-        <div class="floating-item video-card" data-desktop="1346.5 606 below" style="--arrival-delay: 695ms">
-          <button class="video-tile" type="button" aria-haspopup="dialog" data-video-id="dGv1uZarDPs">
-            <img src="assets/videos/roots-and-dub.jpg" width="1280" height="720" alt="Roots &amp; Dub" loading="lazy" decoding="async">
+          <button data-figma="1522.125 184.875" class="floating-item event-poster" type="button" aria-haspopup="dialog" style="--arrival-delay: 320ms">
+            <img src="assets/posters/2026-06-13-bunker-club.jpg" width="1502" height="1871" alt="Onde Anda at Bunker Club, 13 June 2026" loading="lazy" decoding="async">
           </button>
-        </div>
-        <div class="floating-item video-card" data-desktop="1431.5 850 below" style="--arrival-delay: 890ms">
-          <button class="video-tile" type="button" aria-haspopup="dialog" data-video-id="ZbFsXRhUZ2w">
-            <img src="assets/videos/african-rhythms.jpg" width="1280" height="720" alt="African Rhythms" loading="lazy" decoding="async">
+          <button data-figma="1226.125 134.875" class="floating-item event-poster" type="button" aria-haspopup="dialog" style="--arrival-delay: 355ms">
+            <img src="assets/posters/2026-06-20-est-bar.jpg" width="2046" height="2576" alt="Onde Anda at Est Bar in Milan, 20 June 2026" loading="lazy" decoding="async">
           </button>
-        </div>
-        <div class="floating-item video-card" data-desktop="311.5 906 below" style="--arrival-delay: 1090ms">
-          <button class="video-tile" type="button" aria-haspopup="dialog" data-video-id="gvzKNxFIwH0">
-            <img src="assets/videos/na-jurnata-e-sole.jpg" width="1280" height="720" alt="Na Jurnata E Sole" loading="lazy" decoding="async">
+          <button data-figma="1510 666" class="floating-item event-poster" type="button" aria-haspopup="dialog" style="--arrival-delay: 480ms">
+            <img src="assets/posters/late-2026-calendar.jpg" width="1088" height="1344" alt="Onde Anda late-2026 event calendar" loading="lazy" decoding="async">
           </button>
-        </div>
-        <div class="floating-item video-card" data-desktop="327 366 above" style="--arrival-delay: 195ms">
-          <button class="video-tile" type="button" aria-haspopup="dialog" data-video-id="ziKRerBWl-M">
-            <img src="assets/videos/vinyl-mix-from-home-2.jpg" width="1280" height="720" alt="Vinyl Mix from Home 2" loading="lazy" decoding="async">
+          <button data-figma="253.125 75.875" class="floating-item event-poster" type="button" aria-haspopup="dialog" style="--arrival-delay: 640ms">
+            <img src="assets/deptford-poster.jpg" width="2782" height="3600" alt="Onde Anda poster for 29 March 2024 at Bunker Club in Deptford" loading="lazy" decoding="async">
           </button>
-        </div>
-        <div class="floating-item video-card" data-desktop="158.5 409 above" style="--arrival-delay: 500ms">
-          <button class="video-tile" type="button" aria-haspopup="dialog" data-video-id="z7X2DitlCQE">
-            <img src="assets/videos/five-in-a-bed.jpg" width="1280" height="720" alt="Jazz, Latin Grooves &amp; Brazilian Rhythms with Onde Anda" loading="lazy" decoding="async">
+          <button data-figma="813 918" class="floating-item event-poster" type="button" aria-haspopup="dialog" style="--arrival-delay: 675ms">
+            <img src="assets/posters/2026-11-27-farrs-pub.jpg" width="1080" height="1350" alt="Onde Anda at Farrs Pub, 27 November 2026" loading="lazy" decoding="async">
           </button>
-        </div>
-        <div class="floating-item video-card" data-desktop="363.5 773 below" style="--arrival-delay: 930ms">
-          <button class="video-tile" type="button" aria-haspopup="dialog" data-video-id="0SkSKT8181E">
-            <img src="assets/videos/discoteca-paradiso.jpg" width="1280" height="720" alt="Discoteca Paradiso with Onde Anda" loading="lazy" decoding="async">
+          <button data-figma="1499 865" class="floating-item event-poster" type="button" aria-haspopup="dialog" style="--arrival-delay: 800ms">
+            <img src="assets/posters/2026-09-26-bunker-club-anniversary.jpg" width="1837" height="2449" alt="Onde Anda third anniversary at Bunker Club, 26 September 2026" loading="lazy" decoding="async">
           </button>
-        </div>
-        <div class="floating-item video-card" data-desktop="1013.5 917 below" style="--arrival-delay: 1130ms">
-          <button class="video-tile" type="button" aria-haspopup="dialog" data-video-id="56x-7wOOB6Q">
-            <img src="assets/videos/linea.jpg" width="1280" height="720" alt="Onde Anda at LINEA, 27 June 2024" loading="lazy" decoding="async">
+          <button data-figma="1308 925" class="floating-item event-poster" type="button" aria-haspopup="dialog" style="--arrival-delay: 835ms">
+            <img src="assets/posters/2026-09-05-paper-dress-vintage.jpg" width="1397" height="1759" alt="Onde Anda at Paper Dress Vintage, 5 September 2026" loading="lazy" decoding="async">
+          </button>
+          <button data-figma="87.125 726.875" class="floating-item event-poster" type="button" aria-haspopup="dialog" style="--arrival-delay: 960ms">
+            <img src="assets/posters/2026-11-14-vespers.jpg" width="1120" height="1376" alt="Onde Anda at Vespers, 14 November 2026" loading="lazy" decoding="async">
+          </button>
+          <button data-figma="121.125 888.875" class="floating-item event-poster" type="button" aria-haspopup="dialog" style="--arrival-delay: 995ms">
+            <img src="assets/posters/locandina-del-nano.jpg" width="1458" height="1800" alt="Onde Anda flyer with a red car and a castle" loading="lazy" decoding="async">
+          </button>
+          <button data-figma="680 945" class="floating-item event-poster" type="button" aria-haspopup="dialog" style="--arrival-delay: 1120ms">
+            <img src="assets/posters/2026-10-24-bunker-club.jpg" width="1350" height="1688" alt="Onde Anda No. 28 at Bunker Club, 24 October 2026" loading="lazy" decoding="async">
+          </button>
+          <button data-figma="550 909" class="floating-item event-poster" type="button" aria-haspopup="dialog" style="--arrival-delay: 1155ms">
+            <img src="assets/posters/pink-cropped.jpg" width="1528" height="1988" alt="Pink Onde Anda poster with an illustrated face" loading="lazy" decoding="async">
+          </button>
+          <a data-figma="1258.125 359.875" class="floating-item event-poster" href="https://ra.co/events/2579118" aria-label="Tickets for Bunker Club on 4 December" style="--arrival-delay: 0ms">
+            <img src="assets/posters/2026-12-04-bunker-club.jpg" width="1120" height="1392" alt="Onde Anda at Bunker Club, 4 December 2026" loading="lazy" decoding="async">
+            <span class="ticket-label" aria-hidden="true">Tickets</span>
+          </a>
+          <a data-figma="1404.125 422.875" class="floating-item event-poster" href="https://link.dice.fm/l515cb712884" aria-label="Tickets for Paper Dress Vintage on 19 December" style="--arrival-delay: 35ms">
+            <img src="assets/posters/2026-12-19-paper-dress-vintage.jpg" width="1104" height="1376" alt="Onde Anda at Paper Dress Vintage, 19 December 2026" loading="lazy" decoding="async">
+            <span class="ticket-label" aria-hidden="true">Tickets</span>
+          </a>
+          <button data-figma="185.625 450.875" class="floating-item event-poster" type="button" aria-haspopup="dialog" style="--arrival-delay: 1280ms">
+            <img src="assets/posters/flyer-220225.jpg" width="1251" height="1800" alt="Blue Onde Anda flyer with bright orange lettering" loading="lazy" decoding="async">
+          </button>
+          <button data-figma="954 882" class="floating-item event-poster" type="button" aria-haspopup="dialog" style="--arrival-delay: 1315ms">
+            <img src="assets/posters/locandina-7-dic.jpg" width="1251" height="1800" alt="Onde Anda flyer with a figure surrounded by flames" loading="lazy" decoding="async">
+          </button>
+          <button data-figma="319.625 653.875" class="floating-item event-poster" type="button" aria-haspopup="dialog" style="--arrival-delay: 1440ms">
+            <img src="assets/posters/note-19-jun-2024-front.jpg" width="1372" height="1800" alt="Onde Anda flyer for Est Bar in Milan" loading="lazy" decoding="async">
+          </button>
+          <button data-figma="49.625 460.875" class="floating-item event-poster" type="button" aria-haspopup="dialog" style="--arrival-delay: 1475ms">
+            <img src="assets/posters/nota-26-set-2024.jpg" width="1371" height="1800" alt="Orange Onde Anda flyer with purple dancers" loading="lazy" decoding="async">
+          </button>
+          <button data-figma="1139.125 799.875" class="floating-item event-poster" type="button" aria-haspopup="dialog" style="--arrival-delay: 1600ms">
+            <img src="assets/posters/stars-cropped.jpg" width="2545" height="2920" alt="Onde Anda flyer with a dancing figure against a starry sky" loading="lazy" decoding="async">
+          </button>
+          <button data-figma="1309.625 581.875" class="floating-item event-poster" type="button" aria-haspopup="dialog" style="--arrival-delay: 1635ms">
+            <img src="assets/posters/onde-anda.jpg" width="1391" height="1800" alt="Onde Anda poster for 2 March 2024 at Bunker Club in Deptford" loading="lazy" decoding="async">
+          </button>
+          <button data-figma="355.625 848.875" class="floating-item event-poster" type="button" aria-haspopup="dialog" style="--arrival-delay: 1760ms">
+            <img src="assets/posters/poster-camera.jpg" width="1391" height="1800" alt="Onde Anda flyer with a roaring tiger" loading="lazy" decoding="async">
           </button>
         </div>
       </section>
 
-      <section class="floating-gallery" id="music" aria-label="Onde Anda music" hidden>
-        <button class="floating-item music-tile" type="button" aria-label="Tamanqueiro - Elizio de Buzios" aria-pressed="false" style="--arrival-delay: 0ms" data-desktop="1623 555 right" data-audio="assets/music/audio/tamanqueiro.mp3">
-          <img src="assets/music/tamanqueiro.jpg" alt="" loading="lazy" decoding="async">
-        </button>
-        <button class="floating-item music-tile" type="button" aria-label="Simbarerê - Antonio Carlos &amp; Jocafi" aria-pressed="false" style="--arrival-delay: 195ms" data-desktop="450 781 below" data-audio="assets/music/audio/simbarere.mp3">
-          <img src="assets/music/simbarere.jpg" alt="" loading="lazy" decoding="async">
-        </button>
-        <button class="floating-item music-tile" type="button" aria-label="I Can&#x27;t Believe I Loved Her (Original Mix) - Peven Everett" aria-pressed="false" style="--arrival-delay: 430ms" data-desktop="604 781 below" data-audio="assets/music/audio/i-cant-believe-i-loved-her.mp3">
-          <img src="assets/music/i-cant-believe-i-loved-her.jpg" alt="" loading="lazy" decoding="async">
-        </button>
-        <button class="floating-item music-tile" type="button" aria-label="Otoma da Naba - Florence Adooni" aria-pressed="false" style="--arrival-delay: 625ms" data-desktop="914 868 below" data-audio="assets/music/audio/otoma-da-naba.mp3">
-          <img src="assets/music/otoma-da-naba.jpg" alt="" loading="lazy" decoding="async">
-        </button>
-        <button class="floating-item music-tile" type="button" aria-label="Tudo O Que Você Podia Ser - Milton Nascimento" aria-pressed="false" style="--arrival-delay: 890ms" data-desktop="527 907 below" data-audio="assets/music/audio/tudo-o-que-voce-podia-ser.mp3">
-          <img src="assets/music/tudo-o-que-voce-podia-ser.jpg" alt="" loading="lazy" decoding="async">
-        </button>
-        <button class="floating-item music-tile" type="button" aria-label="Il veliero - Lucio Battisti" aria-pressed="false" style="--arrival-delay: 40ms" data-desktop="1254 220 above" data-audio="assets/music/audio/il-veliero.mp3">
-          <img src="assets/music/il-veliero.jpg" alt="" loading="lazy" decoding="async">
-        </button>
-        <button class="floating-item music-tile" type="button" aria-label="Hangin&#x27; On A String - Loose Ends" aria-pressed="false" style="--arrival-delay: 235ms" data-desktop="1073 265 above" data-audio="assets/music/audio/hangin-on-a-string.mp3">
-          <img src="assets/music/hangin-on-a-string.jpg" alt="" loading="lazy" decoding="async">
-        </button>
-        <button class="floating-item music-tile" type="button" aria-label="Vim De Sant&#x27;Ana - Quarteto Novo" aria-pressed="false" style="--arrival-delay: 390ms" data-desktop="1556 375 above" data-audio="assets/music/audio/vim-de-sant-ana.mp3">
-          <img src="assets/music/vim-de-sant-ana.jpg" alt="" loading="lazy" decoding="async">
-        </button>
-        <button class="floating-item music-tile" type="button" aria-label="Space Drum Machine - The Mauskovic Dance Band" aria-pressed="false" style="--arrival-delay: 580ms" data-desktop="776 844 below" data-audio="assets/music/audio/space-drum-machine.mp3">
-          <img src="assets/music/space-drum-machine.jpg" alt="" loading="lazy" decoding="async">
-        </button>
-        <button class="floating-item music-tile" type="button" aria-label="Downtown - Moodymann" aria-pressed="false" style="--arrival-delay: 775ms" data-desktop="1065 797 below" data-audio="assets/music/audio/downtown.mp3">
-          <img src="assets/music/downtown.jpg" alt="" loading="lazy" decoding="async">
-        </button>
-        <button class="floating-item music-tile" type="button" aria-label="Jazterpiece - Dennis Bovell" aria-pressed="false" style="--arrival-delay: 970ms" data-desktop="1223 844 below" data-audio="assets/music/audio/jazterpiece.mp3">
-          <img src="assets/music/jazterpiece.jpg" alt="" loading="lazy" decoding="async">
-        </button>
-        <button class="floating-item music-tile" type="button" aria-label="Surfin&#x27; - Ernest Ranglin" aria-pressed="false" style="--arrival-delay: 1170ms" data-desktop="1383 868 below" data-audio="assets/music/audio/surfin.mp3">
-          <img src="assets/music/surfin.jpg" alt="" loading="lazy" decoding="async">
-        </button>
-        <button class="floating-item music-tile" type="button" aria-label="Chief Inspector - Dennis Bovell" aria-pressed="false" style="--arrival-delay: 1210ms" data-desktop="1474 781 below">
-          <img src="assets/music/chief-inspector.jpg" alt="" loading="lazy" decoding="async">
-        </button>
-        <button class="floating-item music-tile" type="button" aria-label="Yekermo Sew - ZENA and SLICKnBOBBY" aria-pressed="false" style="--arrival-delay: 560ms" data-desktop="1443 319 above" data-audio="assets/music/audio/yekermo-sew.mp3">
-          <img src="assets/music/yekermo-sew.jpg" alt="" loading="lazy" decoding="async">
-        </button>
-        <button class="floating-item music-tile" type="button" aria-label="Pois É, Seu Zé - Claudya" aria-pressed="false" style="--arrival-delay: 325ms" data-desktop="824 192 above" data-audio="assets/music/audio/pois-e-seu-ze.mp3">
-          <img src="assets/music/pois-e-seu-ze.jpg" alt="" loading="lazy" decoding="async">
-        </button>
-        <button class="floating-item music-tile" type="button" aria-label="Never Gonna Give You Up (Won&#x27;t Let You Be) - Patrice Rushen" aria-pressed="false" style="--arrival-delay: 160ms" data-desktop="576 249 above" data-audio="assets/music/audio/never-gonna-give-you-up.mp3">
-          <img src="assets/music/never-gonna-give-you-up.jpg" alt="" loading="lazy" decoding="async">
-        </button>
-        <button class="floating-item music-tile" type="button" aria-label="Colourful Environment - Gboyega Adelaja" aria-pressed="false" style="--arrival-delay: 480ms" data-desktop="730 279 above">
-          <img src="assets/music/colourful-environment.jpg" alt="" loading="lazy" decoding="async">
-        </button>
-        <button class="floating-item music-tile" type="button" aria-label="Jah Loves - The Abyssinians" aria-pressed="false" style="--arrival-delay: 685ms" data-desktop="1521.5 127 above" data-audio="assets/music/audio/jah-loves.mp3">
-          <img src="assets/music/jah-loves.jpg" alt="" loading="lazy" decoding="async">
-        </button>
-        <button class="floating-item music-tile" type="button" aria-label="Love And Death - Ebo Taylor, Uhuru-Yenzu" aria-pressed="false" style="--arrival-delay: 845ms" data-desktop="996 110 above" data-audio="assets/music/audio/love-and-death.mp3">
-          <img src="assets/music/love-and-death.jpg" alt="" loading="lazy" decoding="async">
-        </button>
-        <button class="floating-item music-tile" type="button" aria-label="Feminina - Joyce Moreno" aria-pressed="false" style="--arrival-delay: 120ms" data-desktop="422 127 above" data-audio="assets/music/audio/feminina.mp3">
-          <img src="assets/music/feminina.jpg" alt="" loading="lazy" decoding="async">
-        </button>
-        <button class="floating-item music-tile" type="button" aria-label="I&#x27;ll Do Anything for You - Denroy Morgan" aria-pressed="false" style="--arrival-delay: 520ms" data-desktop="356 291 above" data-audio="assets/music/audio/ill-do-anything-for-you.mp3">
-          <img src="assets/music/ill-do-anything-for-you.jpg" alt="" loading="lazy" decoding="async">
-        </button>
-        <button class="floating-item music-tile" type="button" aria-label="Ooo Baby Baby - Sonia Ferguson" aria-pressed="false" style="--arrival-delay: 1405ms" data-desktop="1604 908 below" data-audio="assets/music/audio/ooo-baby-baby.mp3">
-          <img src="assets/music/ooo-baby-baby.jpg" alt="" loading="lazy" decoding="async">
-        </button>
-        <button class="floating-item music-tile" type="button" aria-label="L&#x27;eroe di plastica - Tony Esposito" aria-pressed="false" style="--arrival-delay: 1250ms" data-desktop="1661 729 below">
-          <img src="assets/music/leroe-di-plastica.jpg" alt="" loading="lazy" decoding="async">
-        </button>
-        <button class="floating-item music-tile" type="button" aria-label="Funkier Than a Mosquito&#x27;s Tweeter - Nina Simone" aria-pressed="false" style="--arrival-delay: 1010ms" data-desktop="897 735 below" data-audio="assets/music/audio/funkier-than-a-mosquitos-tweeter.mp3">
-          <img src="assets/music/funkier-than-a-mosquitos-tweeter.jpg" alt="" loading="lazy" decoding="async">
-        </button>
+      <section class="floating-gallery video-gallery" id="videos" aria-label="Onde Anda videos" style="--card-height: 266; --figma-bottom: 1184" hidden>
+        <div class="gallery-stage">
+          <div data-figma="648 -76 473" class="floating-item video-card" style="--arrival-delay: 35ms">
+            <button class="video-tile" type="button" aria-haspopup="dialog" data-video-id="ziKRerBWl-M">
+              <img src="assets/videos/vinyl-mix-from-home-2.jpg" width="1280" height="720" alt="Vinyl Mix from Home 2" loading="lazy" decoding="async">
+            </button>
+          </div>
+          <div data-figma="17 163 473" class="floating-item video-card" style="--arrival-delay: 0ms" data-preview>
+            <button class="video-tile" type="button" aria-haspopup="dialog" data-video-id="0SkSKT8181E">
+              <img src="assets/videos/discoteca-paradiso.jpg" width="1280" height="720" alt="Discoteca Paradiso with Onde Anda" loading="lazy" decoding="async">
+            </button>
+          </div>
+          <div data-figma="307 -36 473" class="floating-item video-card" style="--arrival-delay: 160ms">
+            <button class="video-tile" type="button" aria-haspopup="dialog" data-video-id="z7X2DitlCQE">
+              <img src="assets/videos/five-in-a-bed.jpg" width="1280" height="720" alt="Jazz, Latin Grooves &amp; Brazilian Rhythms with Onde Anda" loading="lazy" decoding="async">
+            </button>
+          </div>
+          <div data-figma="-61 374 473" class="floating-item video-card" style="--arrival-delay: 195ms">
+            <button class="video-tile" type="button" aria-haspopup="dialog" data-video-id="gvzKNxFIwH0">
+              <img src="assets/videos/na-jurnata-e-sole.jpg" width="1280" height="720" alt="Na Jurnata E Sole" loading="lazy" decoding="async">
+            </button>
+          </div>
+          <div data-figma="113 539 473" class="floating-item video-card" style="--arrival-delay: 320ms">
+            <button class="video-tile" type="button" aria-haspopup="dialog" data-video-id="CuywROzvo4w">
+              <img src="assets/videos/braziu.jpg" width="1280" height="720" alt="Braziu" loading="lazy" decoding="async">
+            </button>
+          </div>
+          <div data-figma="-28 742 472" class="floating-item video-card" style="--arrival-delay: 355ms">
+            <button class="video-tile" type="button" aria-haspopup="dialog" data-video-id="q2QjEZuix4U">
+              <img src="assets/videos/house.jpg" width="1280" height="720" alt="House" loading="lazy" decoding="async">
+            </button>
+          </div>
+          <div data-figma="288 758 473" class="floating-item video-card" style="--arrival-delay: 480ms">
+            <button class="video-tile" type="button" aria-haspopup="dialog" data-video-id="56x-7wOOB6Q">
+              <img src="assets/videos/linea.jpg" width="1280" height="720" alt="Onde Anda at LINEA, 27 June 2024" loading="lazy" decoding="async">
+            </button>
+          </div>
+          <div data-figma="986 816 473" class="floating-item video-card" style="--arrival-delay: 515ms">
+            <button class="video-tile" type="button" aria-haspopup="dialog" data-video-id="ZbFsXRhUZ2w">
+              <img src="assets/videos/african-rhythms.jpg" width="1280" height="720" alt="African Rhythms" loading="lazy" decoding="async">
+            </button>
+          </div>
+          <div data-figma="1158 634 473" class="floating-item video-card" style="--arrival-delay: 640ms">
+            <button class="video-tile" type="button" aria-haspopup="dialog" data-video-id="8RCKm9dVXWM">
+              <img src="assets/videos/primavera.jpg" width="1280" height="720" alt="Primavera" loading="lazy" decoding="async">
+            </button>
+          </div>
+          <div data-figma="685 918 473" class="floating-item video-card" style="--arrival-delay: 675ms">
+            <button class="video-tile" type="button" aria-haspopup="dialog" data-video-id="dGv1uZarDPs">
+              <img src="assets/videos/roots-and-dub.jpg" width="1280" height="720" alt="Roots &amp; Dub" loading="lazy" decoding="async">
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <section class="floating-gallery" id="music" aria-label="Onde Anda music" style="--card-height: 220; --figma-bottom: 1156" hidden>
+        <div class="gallery-stage">
+          <button data-figma="415 0 220" class="floating-item music-tile" type="button" aria-label="Feminina - Joyce Moreno" aria-pressed="false" style="--arrival-delay: 35ms" data-audio="assets/music/audio/feminina.mp3">
+            <img src="assets/music/feminina.jpg" alt="" loading="lazy" decoding="async">
+          </button>
+          <button data-figma="815 -78 220" class="floating-item music-tile" type="button" aria-label="Never Gonna Give You Up (Won&#x27;t Let You Be) - Patrice Rushen" aria-pressed="false" style="--arrival-delay: 160ms" data-audio="assets/music/audio/never-gonna-give-you-up.mp3">
+            <img src="assets/music/never-gonna-give-you-up.jpg" alt="" loading="lazy" decoding="async">
+          </button>
+          <button data-figma="619 -22 220" class="floating-item music-tile" type="button" aria-label="I&#x27;ll Do Anything for You - Denroy Morgan" aria-pressed="false" style="--arrival-delay: 195ms" data-audio="assets/music/audio/ill-do-anything-for-you.mp3">
+            <img src="assets/music/ill-do-anything-for-you.jpg" alt="" loading="lazy" decoding="async">
+          </button>
+          <button data-figma="1188 -13 220" class="floating-item music-tile" type="button" aria-label="Love And Death - Ebo Taylor, Uhuru-Yenzu" aria-pressed="false" style="--arrival-delay: 320ms" data-audio="assets/music/audio/love-and-death.mp3">
+            <img src="assets/music/love-and-death.jpg" alt="" loading="lazy" decoding="async">
+          </button>
+          <button data-figma="1154 94 220" class="floating-item music-tile" type="button" aria-label="Pois É, Seu Zé - Claudya" aria-pressed="false" style="--arrival-delay: 355ms" data-audio="assets/music/audio/pois-e-seu-ze.mp3">
+            <img src="assets/music/pois-e-seu-ze.jpg" alt="" loading="lazy" decoding="async">
+          </button>
+          <button data-figma="1011 -22 220" class="floating-item music-tile" type="button" aria-label="Colourful Environment - Gboyega Adelaja" aria-pressed="false" style="--arrival-delay: 480ms" data-audio="assets/music/audio/colourful-environment.mp3">
+            <img src="assets/music/colourful-environment.jpg" alt="" loading="lazy" decoding="async">
+          </button>
+          <button data-figma="1283 169 220" class="floating-item music-tile" type="button" aria-label="Hangin&#x27; On A String - Loose Ends" aria-pressed="false" style="--arrival-delay: 515ms" data-audio="assets/music/audio/hangin-on-a-string.mp3">
+            <img src="assets/music/hangin-on-a-string.jpg" alt="" loading="lazy" decoding="async">
+          </button>
+          <button data-figma="1445 169 220" class="floating-item music-tile" type="button" aria-label="Jah Loves - The Abyssinians" aria-pressed="false" style="--arrival-delay: 640ms" data-audio="assets/music/audio/jah-loves.mp3">
+            <img src="assets/music/jah-loves.jpg" alt="" loading="lazy" decoding="async">
+          </button>
+          <button data-figma="1393 31 220" class="floating-item music-tile" type="button" aria-label="Il veliero - Lucio Battisti" aria-pressed="false" style="--arrival-delay: 675ms" data-audio="assets/music/audio/il-veliero.mp3">
+            <img src="assets/music/il-veliero.jpg" alt="" loading="lazy" decoding="async">
+          </button>
+          <button data-figma="1355 555 220" class="floating-item music-tile" type="button" aria-label="Tamanqueiro - Elizio de Buzios" aria-pressed="false" style="--arrival-delay: 0ms" data-audio="assets/music/audio/tamanqueiro.mp3">
+            <img src="assets/music/tamanqueiro.jpg" alt="" loading="lazy" decoding="async">
+          </button>
+          <button data-figma="1266 353 220" class="floating-item music-tile" type="button" aria-label="Yekermo Sew - ZENA and SLICKnBOBBY" aria-pressed="false" style="--arrival-delay: 800ms" data-audio="assets/music/audio/yekermo-sew.mp3">
+            <img src="assets/music/yekermo-sew.jpg" alt="" loading="lazy" decoding="async">
+          </button>
+          <button data-figma="1485 383 220" class="floating-item music-tile" type="button" aria-label="Vim De Sant&#x27;Ana - Quarteto Novo" aria-pressed="false" style="--arrival-delay: 835ms" data-audio="assets/music/audio/vim-de-sant-ana.mp3">
+            <img src="assets/music/vim-de-sant-ana.jpg" alt="" loading="lazy" decoding="async">
+          </button>
+          <button data-figma="1518 603 220" class="floating-item music-tile" type="button" aria-label="L&#x27;eroe di plastica - Tony Esposito" aria-pressed="false" style="--arrival-delay: 960ms" data-audio="assets/music/audio/leroe-di-plastica.mp3">
+            <img src="assets/music/leroe-di-plastica.jpg" alt="" loading="lazy" decoding="async">
+          </button>
+          <button data-figma="215 746 220" class="floating-item music-tile" type="button" aria-label="Simbarerê - Antonio Carlos &amp; Jocafi" aria-pressed="false" style="--arrival-delay: 995ms" data-audio="assets/music/audio/simbarere.mp3">
+            <img src="assets/music/simbarere.jpg" alt="" loading="lazy" decoding="async">
+          </button>
+          <button data-figma="455 746 220" class="floating-item music-tile" type="button" aria-label="I Can&#x27;t Believe I Loved Her (Original Mix) - Peven Everett" aria-pressed="false" style="--arrival-delay: 1120ms" data-audio="assets/music/audio/i-cant-believe-i-loved-her.mp3">
+            <img src="assets/music/i-cant-believe-i-loved-her.jpg" alt="" loading="lazy" decoding="async">
+          </button>
+          <button data-figma="345 793 220" class="floating-item music-tile" type="button" aria-label="Tudo O Que Você Podia Ser - Milton Nascimento" aria-pressed="false" style="--arrival-delay: 1155ms" data-audio="assets/music/audio/tudo-o-que-voce-podia-ser.mp3">
+            <img src="assets/music/tudo-o-que-voce-podia-ser.jpg" alt="" loading="lazy" decoding="async">
+          </button>
+          <button data-figma="862 913 220" class="floating-item music-tile" type="button" aria-label="Surfin&#x27; - Ernest Ranglin" aria-pressed="false" style="--arrival-delay: 1280ms" data-audio="assets/music/audio/surfin.mp3">
+            <img src="assets/music/surfin.jpg" alt="" loading="lazy" decoding="async">
+          </button>
+          <button data-figma="985 888 220" class="floating-item music-tile" type="button" aria-label="Funkier Than a Mosquito&#x27;s Tweeter - Nina Simone" aria-pressed="false" style="--arrival-delay: 1315ms" data-audio="assets/music/audio/funkier-than-a-mosquitos-tweeter.mp3">
+            <img src="assets/music/funkier-than-a-mosquitos-tweeter.jpg" alt="" loading="lazy" decoding="async">
+          </button>
+          <button data-figma="1241 855 220" class="floating-item music-tile" type="button" aria-label="Jazterpiece - Dennis Bovell" aria-pressed="false" style="--arrival-delay: 1440ms" data-audio="assets/music/audio/jazterpiece.mp3">
+            <img src="assets/music/jazterpiece.jpg" alt="" loading="lazy" decoding="async">
+          </button>
+          <button data-figma="1408 777 220" class="floating-item music-tile" type="button" aria-label="Ooo Baby Baby - Sonia Ferguson" aria-pressed="false" style="--arrival-delay: 1475ms" data-audio="assets/music/audio/ooo-baby-baby.mp3">
+            <img src="assets/music/ooo-baby-baby.jpg" alt="" loading="lazy" decoding="async">
+          </button>
+          <button data-figma="1092 823 220" class="floating-item music-tile" type="button" aria-label="Downtown - Moodymann" aria-pressed="false" style="--arrival-delay: 1600ms" data-audio="assets/music/audio/downtown.mp3">
+            <img src="assets/music/downtown.jpg" alt="" loading="lazy" decoding="async">
+          </button>
+          <button data-figma="1201 637 220" class="floating-item music-tile" type="button" aria-label="Chief Inspector - Dennis Bovell" aria-pressed="false" style="--arrival-delay: 1635ms" data-audio="assets/music/audio/chief-inspector.mp3">
+            <img src="assets/music/chief-inspector.jpg" alt="" loading="lazy" decoding="async">
+          </button>
+          <button data-figma="478 903 220" class="floating-item music-tile" type="button" aria-label="Space Drum Machine - The Mauskovic Dance Band" aria-pressed="false" style="--arrival-delay: 1760ms" data-audio="assets/music/audio/space-drum-machine.mp3">
+            <img src="assets/music/space-drum-machine.jpg" alt="" loading="lazy" decoding="async">
+          </button>
+          <button data-figma="575 936 220" class="floating-item music-tile" type="button" aria-label="Otoma da Naba - Florence Adooni" aria-pressed="false" style="--arrival-delay: 1795ms" data-audio="assets/music/audio/otoma-da-naba.mp3">
+            <img src="assets/music/otoma-da-naba.jpg" alt="" loading="lazy" decoding="async">
+          </button>
+        </div>
         <p class="music-caption" role="status"></p>
         <p class="music-status" role="status"></p>
         <audio id="music-audio" preload="none"></audio>
@@ -239,5 +262,12 @@
         </p>
       </div>
     </dialog>
+    <div class="sticker-cursor" popover="manual" aria-hidden="true">
+      <img src="assets/cursors/runpink.png" width="109" height="109" alt="" draggable="false" hidden>
+      <img src="assets/cursors/skelet.png" width="109" height="109" alt="" draggable="false" hidden>
+      <img src="assets/cursors/surfer.png" width="139" height="109" alt="" draggable="false" hidden>
+      <img src="assets/cursors/runsax.png" width="109" height="109" alt="" draggable="false" hidden>
+      <img src="assets/cursors/jolly.png" width="109" height="109" alt="" draggable="false" hidden>
+    </div>
   </body>
 </html>
