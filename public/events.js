@@ -86,9 +86,7 @@ function placeItems(time = 0, moving = false, revealEase = 1) {
       revealedTop = clamp(top, frameTop, Math.max(frameTop, frameBottom - cardHeight * scale));
     }
     const shownTop = top + (revealedTop - top) * item.reveal;
-    if (section === events || section === music) {
-      element.toggleAttribute("data-revealing", item.reveal > 0 && (shownLeft !== left || shownTop !== top));
-    }
+    element.toggleAttribute("data-revealing", item.reveal > 0 && (shownLeft !== left || shownTop !== top));
     element.style.transform = `translate(${shownLeft}px, ${shownTop}px)`;
   }
 }
