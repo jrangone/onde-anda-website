@@ -176,6 +176,7 @@ a.event-poster { z-index: 1; }
 .event-poster:focus-visible, .music-tile:focus-visible { z-index: 2; }
 .video-card:focus-within { z-index: 2; }
 .floating-item[data-hovered] { z-index: 3; }
+.video-card:has(.video-preview) { z-index: 4; }
 .music-tile:has(.music-indicator) { z-index: 4; }
 :is(.event-poster, .music-tile)[data-revealing] { z-index: 11; }
 :is(.event-poster, .music-tile):is([data-hovered], :focus-visible) { z-index: 12; }
