@@ -21,7 +21,6 @@ const videoPlayer = videoViewer.querySelector(".video-player");
 const watchLink = videoViewer.querySelector(".video-watch-link");
 const videoStatus = videoViewer.querySelector(".video-status");
 const videoCover = videoPlayer.querySelector("img");
-const previewCard = videos.querySelector("[data-preview]");
 const stackedLayout = window.matchMedia("(width <= 699px), (any-hover: none) and (any-pointer: coarse)");
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -41,7 +40,6 @@ const galleries = [events, videos, music].map(section => ({
 
 let activeGallery = null;
 let selectedTrack = null;
-let stopPreview = null;
 let stopViewer = null;
 let youtubeApi;
 let focusedItem = null;
@@ -275,7 +273,7 @@ function loadYouTubeApi() {
   return youtubeApi;
 }
 
-function mountVideo(tile, container, onFailure, preview = false) {
+function mountVideo(tile, container, onFailure) {
   const url = new URL(`https://www.youtube.com/embed/${tile.dataset.videoId}`);
   url.searchParams.set("enablejsapi", "1");
   url.searchParams.set("origin", window.location.origin);
@@ -291,11 +289,6 @@ function mountVideo(tile, container, onFailure, preview = false) {
   iframe.referrerPolicy = "strict-origin-when-cross-origin";
   iframe.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
   iframe.allowFullscreen = true;
-  if (preview) {
-    iframe.className = "video-preview";
-    iframe.tabIndex = -1;
-    iframe.setAttribute("aria-hidden", "true");
-  }
   iframe.src = url.href;
   container.append(iframe);
 
@@ -324,9 +317,6 @@ function mountVideo(tile, container, onFailure, preview = false) {
           }
         },
         onError: handleError,
-        onAutoplayBlocked: () => {
-          if (preview) handleError();
-        },
       },
     });
   }).catch(() => {
@@ -334,13 +324,6 @@ function mountVideo(tile, container, onFailure, preview = false) {
   });
 
   return stop;
-}
-
-function startPreview() {
-  if (stopPreview || reducedMotion.matches) return;
-  stopPreview = mountVideo(previewCard.querySelector(".video-tile"), previewCard, () => {
-    stopPreview = null;
-  }, true);
 }
 
 function setupStickerCursor() {
@@ -400,11 +383,6 @@ function showViewer(dialog) {
 
 setupStickerCursor();
 
-function clearPreview() {
-  stopPreview?.();
-  stopPreview = null;
-}
-
 function showGallery(gallery) {
   setHoveredItem(null);
   focusedItem = null;
@@ -422,7 +400,6 @@ function showGallery(gallery) {
       item.element.removeAttribute("data-revealing");
     }
   }
-  clearPreview();
   activeGallery = gallery;
   if (gallery) {
     gallery.section.hidden = false;
@@ -432,7 +409,6 @@ function showGallery(gallery) {
   cursor = { x: 0, y: 0 };
   updateMotion();
   sizeMusicCaption();
-  if (gallery?.section === videos) startPreview();
 }
 
 for (const gallery of galleries) {
@@ -488,7 +464,6 @@ videos.addEventListener("click", event => {
   const tile = event.target.closest(".video-tile");
   if (!tile) return;
 
-  clearPreview();
   setHoveredItem(null);
   const image = tile.querySelector("img");
   videoCover.src = image.currentSrc || image.src;
@@ -507,7 +482,6 @@ videoViewer.addEventListener("click", event => {
 videoViewer.addEventListener("close", () => {
   stopViewer?.();
   stopViewer = null;
-  if (activeGallery?.section === videos) startPreview();
 });
 
 function sizeMusicCaption() {
@@ -586,10 +560,7 @@ const resize = new ResizeObserver(() => {
 resize.observe(landing);
 resize.observe(brand);
 document.fonts.ready.then(sizeMusicCaption);
-reducedMotion.addEventListener("change", () => {
-  if (reducedMotion.matches) clearPreview();
-  updateMotion();
-});
+reducedMotion.addEventListener("change", updateMotion);
 stackedLayout.addEventListener("change", updateMotion);
 
 if (window.location.hash === "#music") {

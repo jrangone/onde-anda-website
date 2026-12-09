@@ -131,7 +131,7 @@ html:has(.sticker-cursor:popover-open) * {
 }
 
 .event-poster:focus-visible img, .poster-viewer-frame:focus-visible img,
-.music-tile:focus-visible img, .video-tile:focus-visible img, .video-tile:focus-visible + .video-preview {
+.music-tile:focus-visible img, .video-tile:focus-visible img {
   filter: brightness(1.2);
 }
 
@@ -175,7 +175,6 @@ a.event-poster { z-index: 1; }
 .floating-item[data-revealing] { z-index: 11; }
 .floating-item:is([data-hovered], :focus-visible),
 .video-card:has(:focus-visible) { z-index: 12; }
-.video-card:has(.video-preview) { z-index: 13; }
 
 .video-tile {
   display: block;
@@ -254,15 +253,6 @@ a.event-poster { z-index: 1; }
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
-}
-
-.video-preview {
-  position: absolute;
-  inset: 0;
-  inline-size: 100%;
-  block-size: 100%;
-  border: 0;
-  pointer-events: none;
 }
 
 .poster-viewer, .video-viewer {
