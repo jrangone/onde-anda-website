@@ -22,7 +22,7 @@ const watchLink = videoViewer.querySelector(".video-watch-link");
 const videoStatus = videoViewer.querySelector(".video-status");
 const videoCover = videoPlayer.querySelector("img");
 const previewCard = videos.querySelector("[data-preview]");
-const stackedLayout = window.matchMedia("(max-width: 699px), (hover: none) and (pointer: coarse)");
+const stackedLayout = window.matchMedia("(width <= 699px), (any-hover: none) and (any-pointer: coarse)");
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
 // The desktop composition uses the coordinates in the 1680 × 1050 Figma frame.

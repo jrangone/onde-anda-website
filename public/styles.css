@@ -141,10 +141,7 @@ html:has(.sticker-cursor:popover-open) * {
 
 .gallery-stage {
   position: relative;
-  block-size: max(
-    var(--frame-height),
-    calc(var(--frame-height) / 2 + (var(--figma-bottom) - 525) * var(--design-unit))
-  );
+  block-size: 100%;
 }
 
 .gallery-stage .floating-item {
@@ -368,12 +365,10 @@ body:has(.video-viewer[open]) { overflow: hidden; }
   to { scale: 1; }
 }
 
-@media (max-width: 699px) {
-  .brand { --brand-width: min(89vw, 30rem); }
-}
+/* Narrow and touch-only layouts keep every item in the page flow. */
+@media (width <= 699px), (any-hover: none) and (any-pointer: coarse) {
+  .brand { --brand-width: min(89vw, 26rem); }
 
-/* Touch layouts keep every item in the page flow. */
-@media (max-width: 699px), (hover: none) and (pointer: coarse) {
   .landing.gallery-open {
     overflow: visible;
     padding: clamp(1.75rem, 8vw, 3rem) clamp(1rem, 4.5vw, 2rem) 2.5rem;
@@ -382,7 +377,6 @@ body:has(.video-viewer[open]) { overflow: hidden; }
   .gallery-open .brand {
     position: relative;
     inset: auto;
-    inline-size: min(100%, 26rem);
     margin: 0 auto clamp(1rem, 4vw, 2.5rem);
   }
 
@@ -438,24 +432,18 @@ body:has(.video-viewer[open]) { overflow: hidden; }
   body:has(.poster-viewer[open]) { overflow: hidden; }
 }
 
-@media (width > 699px) and (not ((hover: none) and (pointer: coarse))) {
-  html:has(#music:not([hidden])) { overflow: clip; }
+@media (width > 699px) and (not ((any-hover: none) and (any-pointer: coarse))) {
+  html { overflow: clip; }
 
-  .landing:has(> #music:not([hidden])) {
-    --frame-height: 100dvh;
+  .landing {
+    --frame-height: 100svh;
     block-size: var(--frame-height);
   }
 
-  .landing:has(> #music:not([hidden])) .brand {
-    --brand-width: min(calc(800 * var(--design-unit)), 70dvh);
-  }
-
-  #music {
+  .floating-gallery {
     position: absolute;
     inset: 0;
   }
-
-  #music .gallery-stage { block-size: 100%; }
 
   #music .music-tile {
     block-size: calc(var(--card-height) * var(--gallery-unit, var(--design-unit)));
