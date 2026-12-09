@@ -437,3 +437,27 @@ body:has(.video-viewer[open]) { overflow: hidden; }
 
   body:has(.poster-viewer[open]) { overflow: hidden; }
 }
+
+@media (width > 699px) and (not ((hover: none) and (pointer: coarse))) {
+  html:has(#music:not([hidden])) { overflow: clip; }
+
+  .landing:has(> #music:not([hidden])) {
+    --frame-height: 100dvh;
+    block-size: var(--frame-height);
+  }
+
+  .landing:has(> #music:not([hidden])) .brand {
+    --brand-width: min(calc(800 * var(--design-unit)), 70dvh);
+  }
+
+  #music {
+    position: absolute;
+    inset: 0;
+  }
+
+  #music .gallery-stage { block-size: 100%; }
+
+  #music .music-tile {
+    block-size: calc(var(--card-height) * var(--gallery-unit, var(--design-unit)));
+  }
+}

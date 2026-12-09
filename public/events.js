@@ -71,8 +71,10 @@ function placeItems(time = 0, moving = false, revealEase = 1) {
     const { element, index, x, y, width } = item;
     const phase = index * 1.71;
     const drift = moving ? 3 : 0;
-    const left = stageOffset.x + (x + follow.x * 8 + Math.sin(time / 1900 + phase) * drift) * scale;
-    const top = stageOffset.y + (y + follow.y * 5 + Math.cos(time / 2200 + phase) * drift) * scale;
+    const baseLeft = item.layout?.x ?? (stageOffset.x + x * scale);
+    const baseTop = item.layout?.y ?? (stageOffset.y + y * scale);
+    const left = baseLeft + (follow.x * 8 + Math.sin(time / 1900 + phase) * drift) * scale;
+    const top = baseTop + (follow.y * 5 + Math.cos(time / 2200 + phase) * drift) * scale;
 
     const target = item === activeItem || element === selectedTrack ? 1 : 0;
     // Keep the Figma positions at rest. Hover brings clipped edges into view.
@@ -91,7 +93,112 @@ function placeItems(time = 0, moving = false, revealEase = 1) {
   }
 }
 
+// Spread the original anchors towards the edges of the available space.
+function fitAnchor(center, midpoint, start, end, available, size, gap) {
+  const distance = center - midpoint;
+  const reach = distance < 0 ? midpoint - start : end - midpoint;
+  const travel = Math.max(0, (available - size) / 2 - gap);
+  return (available - size) / 2 + distance / reach * travel;
+}
+
+function visiblePoints(box, inFront) {
+  let visible = 0;
+  for (const x of [0.1, 0.3, 0.5, 0.7, 0.9]) {
+    for (const y of [0.1, 0.3, 0.5, 0.7, 0.9]) {
+      if (!inFront.some(other => containsPoint(other, box.left + box.width * x, box.top + box.height * y))) {
+        visible++;
+      }
+    }
+  }
+  return visible;
+}
+
+function layoutScore(box, inFront, labels) {
+  const visible = Math.min(6, visiblePoints(box, inFront));
+  const overlapsLabel = labels.some(label => (
+    box.left < label.right && box.right > label.left
+    && box.top < label.bottom && box.bottom > label.top
+  ));
+  return visible === 6 && !overlapsLabel ? 7 : visible;
+}
+
+function arrangeMusicItems() {
+  const { stage, cardHeight, items } = activeGallery;
+  const halfSize = cardHeight / 2;
+  const edges = {
+    left: Math.min(halfSize, ...items.map(item => item.x + halfSize)),
+    right: Math.max(stageWidth - halfSize, ...items.map(item => item.x + halfSize)),
+    top: Math.min(halfSize, ...items.map(item => item.y + halfSize)),
+    bottom: Math.max(stageHeight - halfSize, ...items.map(item => item.y + halfSize)),
+  };
+  const scene = stage.getBoundingClientRect();
+  availableWidth = scene.width;
+  const availableHeight = scene.height;
+  scale = 0.9 * Math.min(availableWidth / stageWidth, availableHeight / stageHeight);
+  music.style.setProperty("--gallery-unit", `${scale}px`);
+
+  const gap = Math.max(4, 8 * scale);
+  const layoutHeight = availableHeight - Math.max(26, 38 * scale);
+  function relativeBounds(element, margin = 0) {
+    const r = element.getBoundingClientRect();
+    return {
+      left: r.left - scene.left - margin,
+      top: r.top - scene.top - margin,
+      right: r.right - scene.left + margin,
+      bottom: r.bottom - scene.top + margin,
+    };
+  }
+  const labelBounds = new Map(Array.from(navigation.querySelectorAll("button"), button => [
+    button.getAttribute("aria-controls"),
+    relativeBounds(button.querySelector("text"), gap),
+  ]));
+  const labels = [...labelBounds.values()];
+  const inFront = Array.from(navigation.querySelectorAll("button"), button => relativeBounds(button));
+
+  // Reserve a visible part of each card without undoing the overlapping collage.
+  const frontToBack = [...items].reverse();
+  for (const item of frontToBack) {
+    const width = item.width * scale;
+    const height = cardHeight * scale;
+    const x = fitAnchor(item.x + item.width / 2, stageWidth / 2, edges.left, edges.right, availableWidth, width, gap);
+    const labelAbove = labelBounds.get(item.element.dataset.belowLabel);
+    const avoidLabels = labelAbove ? labels.filter(label => label !== labelAbove) : labels;
+    const bottom = labelAbove ? availableHeight : layoutHeight;
+    const y = labelAbove?.bottom
+      ?? fitAnchor(item.y + halfSize, stageHeight / 2, edges.top, edges.bottom, layoutHeight, height, gap);
+    const makeBox = (left, top) => {
+      left = clamp(left, gap, Math.max(gap, availableWidth - width - gap));
+      top = clamp(top, gap, Math.max(gap, bottom - height - gap));
+      return { left, top, right: left + width, bottom: top + height, width, height };
+    };
+    let box = makeBox(x, y);
+    let score = layoutScore(box, inFront, avoidLabels);
+    for (const step of [0.18, 0.36, 0.54, 0.72, 0.9]) {
+      if (score === 7) break;
+      for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+        const candidate = makeBox(x + dx * step * width, y + dy * step * height);
+        const candidateScore = layoutScore(candidate, inFront, avoidLabels);
+        if (candidateScore > score) {
+          box = candidate;
+          score = candidateScore;
+        }
+        if (score === 7) break;
+      }
+    }
+    item.layout = { x: box.left, y: box.top };
+    item.element.style.width = `${width}px`;
+    inFront.push(box);
+  }
+
+  // Resize keeps the selected card in its current animation state.
+  placeItems(0, false, 0);
+}
+
 function arrangeItems() {
+  if (activeGallery.section === music) {
+    arrangeMusicItems();
+    return;
+  }
   const scene = activeGallery.stage.getBoundingClientRect();
   const logo = brand.getBoundingClientRect();
   scale = logo.width / 800;
@@ -143,9 +250,12 @@ function setHoveredItem(item) {
   if (reducedMotion.matches && activeGallery && !stackedLayout.matches) placeItems();
 }
 
+function containsPoint(rect, x, y) {
+  return x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom;
+}
+
 function containsPointer(rect, event) {
-  return rect && event.clientX >= rect.left && event.clientX <= rect.right
-    && event.clientY >= rect.top && event.clientY <= rect.bottom;
+  return rect && containsPoint(rect, event.clientX, event.clientY);
 }
 
 function loadYouTubeApi() {
