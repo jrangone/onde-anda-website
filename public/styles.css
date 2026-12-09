@@ -89,6 +89,29 @@ body {
 
 .gallery-toggle:focus-visible text { text-decoration: underline; }
 
+.instagram-link {
+  position: fixed;
+  z-index: 15;
+  left: max(1rem, env(safe-area-inset-left));
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  display: grid;
+  place-items: center;
+  inline-size: 44px;
+  block-size: 44px;
+  color: inherit;
+}
+
+.instagram-link:hover,
+.instagram-link:focus-visible {
+  color: #fff0a4;
+}
+
+.instagram-link:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+  border-radius: 0.5rem;
+}
+
 .sticker-cursor {
   position: fixed;
   inset: 0 auto auto 0;
@@ -336,6 +359,9 @@ body:has(.video-viewer[open]) { overflow: hidden; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .instagram-link svg { transition: transform 160ms ease; }
+  .instagram-link:hover svg { transform: scale(1.075); }
+
   .floating-item {
     animation: poster-arrive 460ms ease-out var(--arrival-delay, 0ms) both;
   }
