@@ -446,6 +446,15 @@ body:has(.video-viewer[open]) { overflow: hidden; }
   }
 
   #music .music-tile {
+    z-index: 11;
     block-size: calc(var(--card-height) * var(--gallery-unit, var(--design-unit)));
+  }
+
+  #music .music-tile:has(.music-indicator) { z-index: 12; }
+  #music .music-tile:is([data-hovered], [data-revealing], :focus-visible) { z-index: 13; }
+
+  #music .music-caption {
+    z-index: 14;
+    pointer-events: none;
   }
 }

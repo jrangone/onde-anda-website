@@ -160,10 +160,14 @@ function arrangeMusicItems() {
   for (const item of frontToBack) {
     const width = item.width * scale;
     const height = cardHeight * scale;
-    const x = fitAnchor(item.x + item.width / 2, stageWidth / 2, edges.left, edges.right, availableWidth, width, gap);
+    const anchorX = fitAnchor(item.x + item.width / 2, stageWidth / 2, edges.left, edges.right, availableWidth, width, gap);
     const labelAbove = labelBounds.get(item.element.dataset.belowLabel);
     const avoidLabels = labelAbove ? labels.filter(label => label !== labelAbove) : labels;
     const bottom = labelAbove ? availableHeight : layoutHeight;
+    // Tuck the cover beside the label if the viewport is too short to fit it below.
+    const x = labelAbove && labelAbove.bottom + height + gap > bottom
+      ? Math.min(anchorX, labelAbove.left - width + 2 * gap)
+      : anchorX;
     const y = labelAbove?.bottom
       ?? fitAnchor(item.y + halfSize, stageHeight / 2, edges.top, edges.bottom, layoutHeight, height, gap);
     const makeBox = (left, top) => {
