@@ -1,6 +1,6 @@
-# Onde Anda
+# ONDE ANDA
 
-A standalone landing page for the Onde Anda music collective, based on the OA LANDING frame in Figma.
+A standalone landing page for the ONDE ANDA music collective, based on the OA LANDING frame in Figma.
 
 ## Local preview
 
