@@ -29,14 +29,6 @@ const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 const stageWidth = 1680;
 const stageHeight = 1050;
 
-// Preserve the Music collage's spacing in the 800-unit wordmark coordinates,
-// independently of changes to the navigation.
-const musicLayoutGuides = [
-  { id: "events", button: [270, 675, 530, 800], label: [324, 706.6, 476.1, 773.9] },
-  { id: "videos", button: [50, 66, 242, 268], label: [81, 99.7, 208.9, 231.8] },
-  { id: "music", button: [572, 84, 764, 299], label: [612.4, 121.2, 741.6, 266] },
-];
-
 const galleries = [events, videos, music, merch].map(section => ({
   section,
   stage: section.querySelector(".gallery-stage"),
@@ -80,8 +72,8 @@ function placeItems(time = 0, moving = false, revealEase = 1) {
     const { element, index, x, y, width } = item;
     const phase = index * 1.71;
     const drift = moving ? 3 : 0;
-    const baseLeft = item.layout?.x ?? (stageOffset.x + x * scale);
-    const baseTop = item.layout?.y ?? (stageOffset.y + y * scale);
+    const baseLeft = stageOffset.x + x * scale;
+    const baseTop = stageOffset.y + y * scale;
     const left = baseLeft + (follow.x * 8 + Math.sin(time / 1900 + phase) * drift) * scale;
     const top = baseTop + (follow.y * 5 + Math.cos(time / 2200 + phase) * drift) * scale;
 
@@ -102,116 +94,7 @@ function placeItems(time = 0, moving = false, revealEase = 1) {
   }
 }
 
-// Spread the original anchors towards the edges of the available space.
-function fitAnchor(center, midpoint, start, end, available, size, gap) {
-  const distance = center - midpoint;
-  const reach = distance < 0 ? midpoint - start : end - midpoint;
-  const travel = Math.max(0, (available - size) / 2 - gap);
-  return (available - size) / 2 + distance / reach * travel;
-}
-
-function visiblePoints(box, inFront) {
-  let visible = 0;
-  for (const x of [0.1, 0.3, 0.5, 0.7, 0.9]) {
-    for (const y of [0.1, 0.3, 0.5, 0.7, 0.9]) {
-      if (!inFront.some(other => containsPoint(other, box.left + box.width * x, box.top + box.height * y))) {
-        visible++;
-      }
-    }
-  }
-  return visible;
-}
-
-function layoutScore(box, inFront, labels) {
-  const visible = Math.min(6, visiblePoints(box, inFront));
-  const overlapsLabel = labels.some(label => (
-    box.left < label.right && box.right > label.left
-    && box.top < label.bottom && box.bottom > label.top
-  ));
-  return visible === 6 && !overlapsLabel ? 7 : visible;
-}
-
-function arrangeMusicItems() {
-  const { stage, cardHeight, items } = activeGallery;
-  const halfSize = cardHeight / 2;
-  const edges = {
-    left: Math.min(halfSize, ...items.map(item => item.x + halfSize)),
-    right: Math.max(stageWidth - halfSize, ...items.map(item => item.x + halfSize)),
-    top: Math.min(halfSize, ...items.map(item => item.y + halfSize)),
-    bottom: Math.max(stageHeight - halfSize, ...items.map(item => item.y + halfSize)),
-  };
-  const scene = stage.getBoundingClientRect();
-  availableWidth = scene.width;
-  const availableHeight = scene.height;
-  scale = 0.9 * Math.min(availableWidth / stageWidth, availableHeight / stageHeight);
-  music.style.setProperty("--gallery-unit", `${scale}px`);
-
-  const gap = Math.max(4, 8 * scale);
-  const layoutHeight = availableHeight - Math.max(26, 38 * scale);
-  const wordmark = brand.getBoundingClientRect();
-  const wordmarkUnit = wordmark.width / 800;
-  const offsetX = wordmark.left - scene.left;
-  const offsetY = wordmark.top - scene.top;
-  function relativeBounds([left, top, right, bottom], margin = 0) {
-    return {
-      left: offsetX + left * wordmarkUnit - margin,
-      top: offsetY + top * wordmarkUnit - margin,
-      right: offsetX + right * wordmarkUnit + margin,
-      bottom: offsetY + bottom * wordmarkUnit + margin,
-    };
-  }
-  const labelBounds = new Map(musicLayoutGuides.map(({ id, label }) => [id, relativeBounds(label, gap)]));
-  const labels = [...labelBounds.values()];
-  const inFront = musicLayoutGuides.map(({ button }) => relativeBounds(button));
-
-  // Reserve a visible part of each card without undoing the overlapping collage.
-  const frontToBack = [...items].reverse();
-  for (const item of frontToBack) {
-    const width = item.width * scale;
-    const height = cardHeight * scale;
-    const anchorX = fitAnchor(item.x + item.width / 2, stageWidth / 2, edges.left, edges.right, availableWidth, width, gap);
-    const labelAbove = labelBounds.get(item.element.dataset.belowLabel);
-    const avoidLabels = labelAbove ? labels.filter(label => label !== labelAbove) : labels;
-    const bottom = labelAbove ? availableHeight : layoutHeight;
-    // Tuck the cover beside the label if the viewport is too short to fit it below.
-    const x = labelAbove && labelAbove.bottom + height + gap > bottom
-      ? Math.min(anchorX, labelAbove.left - width + 2 * gap)
-      : anchorX;
-    const y = labelAbove?.bottom
-      ?? fitAnchor(item.y + halfSize, stageHeight / 2, edges.top, edges.bottom, layoutHeight, height, gap);
-    const makeBox = (left, top) => {
-      left = clamp(left, gap, Math.max(gap, availableWidth - width - gap));
-      top = clamp(top, gap, Math.max(gap, bottom - height - gap));
-      return { left, top, right: left + width, bottom: top + height, width, height };
-    };
-    let box = makeBox(x, y);
-    let score = layoutScore(box, inFront, avoidLabels);
-    for (const step of [0.18, 0.36, 0.54, 0.72, 0.9]) {
-      if (score === 7) break;
-      for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, -1], [-1, 1], [1, 1]]) {
-        const candidate = makeBox(x + dx * step * width, y + dy * step * height);
-        const candidateScore = layoutScore(candidate, inFront, avoidLabels);
-        if (candidateScore > score) {
-          box = candidate;
-          score = candidateScore;
-        }
-        if (score === 7) break;
-      }
-    }
-    item.layout = { x: box.left, y: box.top };
-    item.element.style.width = `${width}px`;
-    inFront.push(box);
-  }
-
-  // Resize keeps the selected card in its current animation state.
-  placeItems(0, false, 0);
-}
-
 function arrangeItems() {
-  if (activeGallery.section === music) {
-    arrangeMusicItems();
-    return;
-  }
   const scene = activeGallery.stage.getBoundingClientRect();
   const logo = brand.getBoundingClientRect();
   scale = logo.width / 800;
