@@ -8,8 +8,6 @@ const videos = document.querySelector("#videos");
 const music = document.querySelector("#music");
 const merch = document.querySelector("#merch");
 const musicAudio = music.querySelector("audio");
-const musicLibraryToggle = music.querySelector(".music-library-toggle");
-const additionalTracks = music.querySelectorAll(".music-tile[hidden]");
 const musicStatus = music.querySelector(".music-status");
 const trackLabel = music.querySelector(".music-caption");
 const trackNames = Array.from(music.querySelectorAll(".music-tile"), tile => tile.getAttribute("aria-label"));
@@ -30,6 +28,9 @@ const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 // The desktop composition uses the coordinates in the 1680 × 1050 Figma frame.
 const stageWidth = 1680;
 const stageHeight = 1050;
+
+// The Music composition extends beyond its Figma artboard.
+const musicBounds = { top: -51, right: 1734, bottom: 1143 };
 
 const galleries = [events, videos, music, merch].map(section => ({
   section,
@@ -72,12 +73,10 @@ function placeItems(time = 0, moving = false, revealEase = 1) {
   const frameBottom = stageBounds ? Math.min(stageBounds.height, innerHeight - stageBounds.top) : 0;
   for (const item of items) {
     const { element, index, x, y, width } = item;
-    if (element.hidden) continue;
-
     const phase = index * 1.71;
     const drift = moving ? 3 : 0;
-    const baseLeft = stageOffset.x + x * scale;
-    const baseTop = stageOffset.y + y * scale;
+    const baseLeft = item.layout?.x ?? (stageOffset.x + x * scale);
+    const baseTop = item.layout?.y ?? (stageOffset.y + y * scale);
     const left = baseLeft + (follow.x * 8 + Math.sin(time / 1900 + phase) * drift) * scale;
     const top = baseTop + (follow.y * 5 + Math.cos(time / 2200 + phase) * drift) * scale;
 
@@ -98,15 +97,56 @@ function placeItems(time = 0, moving = false, revealEase = 1) {
   }
 }
 
+function keepMusicCoversClear(gallery, scene) {
+  const labels = new Map(Array.from(navigation.querySelectorAll("button"), button => [
+    button.getAttribute("aria-controls"),
+    button.querySelector("text").getBoundingClientRect(),
+  ]));
+  const gap = Math.max(4, 12 * scale);
+  const height = gallery.cardHeight * scale;
+  for (const item of gallery.items) {
+    if (!item.element.dataset.clearLabel) continue;
+
+    const [label, side] = item.element.dataset.clearLabel.split(" ");
+    const bounds = labels.get(label);
+    const width = item.width * scale;
+    let x = stageOffset.x + item.x * scale;
+    let y = stageOffset.y + item.y * scale;
+    // Keep an inner edge clear without repacking the rest of the collage.
+    if (side === "above") y = Math.min(y, bounds.top - scene.top - height - gap);
+    if (side === "below") y = Math.max(y, bounds.bottom - scene.top + gap);
+    if (side === "left") x = Math.min(x, bounds.left - scene.left - width - gap);
+    if (side === "right") x = Math.max(x, bounds.right - scene.left + gap);
+    item.layout = {
+      x: clamp(x, gap, scene.width - width - gap),
+      y: clamp(y, gap, scene.height - height - gap),
+    };
+  }
+}
+
 function arrangeItems() {
   const scene = activeGallery.stage.getBoundingClientRect();
   const logo = brand.getBoundingClientRect();
-  scale = logo.width / 800;
+  const wordmarkScale = logo.width / 800;
   availableWidth = scene.width;
+  scale = wordmarkScale;
   stageOffset = {
     x: (scene.width - stageWidth * scale) / 2,
     y: logo.top - scene.top + (logo.height - stageHeight * scale) / 2,
   };
+  if (activeGallery.section === music) {
+    // Scale the artwork together so the overlapping groups stay in place.
+    const inset = Math.min(scene.width, scene.height) * 0.015;
+    const musicWidth = 2 * musicBounds.right - stageWidth;
+    const musicHeight = musicBounds.bottom - musicBounds.top;
+    scale = Math.min(wordmarkScale, (scene.width - 2 * inset) / musicWidth, (scene.height - 2 * inset) / musicHeight);
+    stageOffset = {
+      x: (scene.width - stageWidth * scale) / 2,
+      y: (scene.height - (musicBounds.top + musicBounds.bottom) * scale) / 2,
+    };
+    music.style.setProperty("--music-cover-height", `${activeGallery.cardHeight * scale}px`);
+    keepMusicCoversClear(activeGallery, scene);
+  }
   for (const { element, width } of activeGallery.items) {
     element.style.width = `${width * scale}px`;
   }
@@ -396,21 +436,6 @@ function sizeMusicCaption() {
   }
 }
 
-function updateMusicCovers(expanded) {
-  // Leave the selected cover available to pause or resume in either view.
-  for (const tile of additionalTracks) {
-    tile.hidden = !expanded && tile !== selectedTrack;
-  }
-}
-
-musicLibraryToggle.addEventListener("click", () => {
-  const expanded = musicLibraryToggle.getAttribute("aria-expanded") === "false";
-  musicLibraryToggle.setAttribute("aria-expanded", String(expanded));
-  musicLibraryToggle.textContent = expanded ? "Featured tracks" : "All tracks";
-  updateMusicCovers(expanded);
-  if (!stackedLayout.matches) placeItems(0, false, 0);
-});
-
 music.addEventListener("click", async event => {
   const tile = event.target.closest(".music-tile");
   if (!tile) return;
@@ -425,7 +450,6 @@ music.addEventListener("click", async event => {
     selectedTrack?.setAttribute("aria-pressed", "false");
     selectedTrack = tile;
     selectedTrack.append(musicIndicator);
-    updateMusicCovers(musicLibraryToggle.getAttribute("aria-expanded") === "true");
     trackLabel.textContent = tile.getAttribute("aria-label");
     if (reducedMotion.matches && !stackedLayout.matches) placeItems();
   }
@@ -473,7 +497,10 @@ const resize = new ResizeObserver(() => {
 });
 resize.observe(landing);
 resize.observe(brand);
-document.fonts.ready.then(sizeMusicCaption);
+document.fonts.ready.then(() => {
+  if (activeGallery?.section === music && !stackedLayout.matches) arrangeItems();
+  sizeMusicCaption();
+});
 reducedMotion.addEventListener("change", updateMotion);
 stackedLayout.addEventListener("change", updateMotion);
 
