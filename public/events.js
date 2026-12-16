@@ -28,6 +28,15 @@ const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 // The desktop composition uses the coordinates in the 1680 × 1050 Figma frame.
 const stageWidth = 1680;
 const stageHeight = 1050;
+
+// Preserve the Music collage's spacing in the 800-unit wordmark coordinates,
+// independently of changes to the navigation.
+const musicLayoutGuides = [
+  { id: "events", button: [270, 675, 530, 800], label: [324, 706.6, 476.1, 773.9] },
+  { id: "videos", button: [50, 66, 242, 268], label: [81, 99.7, 208.9, 231.8] },
+  { id: "music", button: [572, 84, 764, 299], label: [612.4, 121.2, 741.6, 266] },
+];
+
 const galleries = [events, videos, music, merch].map(section => ({
   section,
   stage: section.querySelector(".gallery-stage"),
@@ -139,21 +148,21 @@ function arrangeMusicItems() {
 
   const gap = Math.max(4, 8 * scale);
   const layoutHeight = availableHeight - Math.max(26, 38 * scale);
-  function relativeBounds(element, margin = 0) {
-    const r = element.getBoundingClientRect();
+  const wordmark = brand.getBoundingClientRect();
+  const wordmarkUnit = wordmark.width / 800;
+  const offsetX = wordmark.left - scene.left;
+  const offsetY = wordmark.top - scene.top;
+  function relativeBounds([left, top, right, bottom], margin = 0) {
     return {
-      left: r.left - scene.left - margin,
-      top: r.top - scene.top - margin,
-      right: r.right - scene.left + margin,
-      bottom: r.bottom - scene.top + margin,
+      left: offsetX + left * wordmarkUnit - margin,
+      top: offsetY + top * wordmarkUnit - margin,
+      right: offsetX + right * wordmarkUnit + margin,
+      bottom: offsetY + bottom * wordmarkUnit + margin,
     };
   }
-  const labelBounds = new Map(Array.from(navigation.querySelectorAll("button"), button => [
-    button.getAttribute("aria-controls"),
-    relativeBounds(button.querySelector("text"), gap),
-  ]));
+  const labelBounds = new Map(musicLayoutGuides.map(({ id, label }) => [id, relativeBounds(label, gap)]));
   const labels = [...labelBounds.values()];
-  const inFront = Array.from(navigation.querySelectorAll("button"), button => relativeBounds(button));
+  const inFront = musicLayoutGuides.map(({ button }) => relativeBounds(button));
 
   // Reserve a visible part of each card without undoing the overlapping collage.
   const frontToBack = [...items].reverse();
