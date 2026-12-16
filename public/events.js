@@ -8,6 +8,8 @@ const videos = document.querySelector("#videos");
 const music = document.querySelector("#music");
 const merch = document.querySelector("#merch");
 const musicAudio = music.querySelector("audio");
+const musicLibraryToggle = music.querySelector(".music-library-toggle");
+const additionalTracks = music.querySelectorAll(".music-tile[hidden]");
 const musicStatus = music.querySelector(".music-status");
 const trackLabel = music.querySelector(".music-caption");
 const trackNames = Array.from(music.querySelectorAll(".music-tile"), tile => tile.getAttribute("aria-label"));
@@ -70,6 +72,8 @@ function placeItems(time = 0, moving = false, revealEase = 1) {
   const frameBottom = stageBounds ? Math.min(stageBounds.height, innerHeight - stageBounds.top) : 0;
   for (const item of items) {
     const { element, index, x, y, width } = item;
+    if (element.hidden) continue;
+
     const phase = index * 1.71;
     const drift = moving ? 3 : 0;
     const baseLeft = stageOffset.x + x * scale;
@@ -392,6 +396,21 @@ function sizeMusicCaption() {
   }
 }
 
+function updateMusicCovers(expanded) {
+  // Leave the selected cover available to pause or resume in either view.
+  for (const tile of additionalTracks) {
+    tile.hidden = !expanded && tile !== selectedTrack;
+  }
+}
+
+musicLibraryToggle.addEventListener("click", () => {
+  const expanded = musicLibraryToggle.getAttribute("aria-expanded") === "false";
+  musicLibraryToggle.setAttribute("aria-expanded", String(expanded));
+  musicLibraryToggle.textContent = expanded ? "Featured tracks" : "All tracks";
+  updateMusicCovers(expanded);
+  if (!stackedLayout.matches) placeItems(0, false, 0);
+});
+
 music.addEventListener("click", async event => {
   const tile = event.target.closest(".music-tile");
   if (!tile) return;
@@ -406,6 +425,7 @@ music.addEventListener("click", async event => {
     selectedTrack?.setAttribute("aria-pressed", "false");
     selectedTrack = tile;
     selectedTrack.append(musicIndicator);
+    updateMusicCovers(musicLibraryToggle.getAttribute("aria-expanded") === "true");
     trackLabel.textContent = tile.getAttribute("aria-label");
     if (reducedMotion.matches && !stackedLayout.matches) placeItems();
   }
