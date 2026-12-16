@@ -51,7 +51,6 @@ let previousTime = 0;
 let cursor = { x: 0, y: 0 };
 let follow = { x: 0, y: 0 };
 let scale = 1;
-let stageOffset = { x: 0, y: 0 };
 let availableWidth = 0;
 
 function clamp(value, minimum, maximum) {
@@ -68,13 +67,11 @@ function placeItems(time = 0, moving = false, revealEase = 1) {
   const frameTop = stageBounds ? Math.max(0, -stageBounds.top) : 0;
   const frameBottom = stageBounds ? Math.min(stageBounds.height, innerHeight - stageBounds.top) : 0;
   for (const item of items) {
-    const { element, index, x, y, width } = item;
+    const { element, index, width, layout, motionBounds } = item;
     const phase = index * 1.71;
     const drift = moving ? 3 : 0;
-    const baseLeft = item.layout?.x ?? (stageOffset.x + x * scale);
-    const baseTop = item.layout?.y ?? (stageOffset.y + y * scale);
-    const left = baseLeft + (follow.x * 8 + Math.sin(time / 1900 + phase) * drift) * scale;
-    const top = baseTop + (follow.y * 5 + Math.cos(time / 2200 + phase) * drift) * scale;
+    const left = layout.left + (follow.x * 8 + Math.sin(time / 1900 + phase) * drift) * scale;
+    const top = layout.top + (follow.y * 5 + Math.cos(time / 2200 + phase) * drift) * scale;
 
     const target = item === activeItem || element === selectedTrack ? 1 : 0;
     // Keep the Figma positions at rest. Hover brings clipped edges into view.
@@ -82,15 +79,61 @@ function placeItems(time = 0, moving = false, revealEase = 1) {
     item.reveal += (item.revealLead - item.reveal) * revealEase;
     if (target === 0 && item.reveal < 0.001) item.reveal = 0;
     const revealedLeft = clamp(left, 0, availableWidth - width * scale);
-    const shownLeft = left + (revealedLeft - left) * item.reveal;
+    const shownLeft = clamp(left + (revealedLeft - left) * item.reveal, motionBounds.left, motionBounds.right);
     let revealedTop = Math.max(top, 0);
     if (stageBounds && item.reveal > 0) {
       revealedTop = clamp(top, frameTop, Math.max(frameTop, frameBottom - cardHeight * scale));
     }
-    const shownTop = top + (revealedTop - top) * item.reveal;
-    element.toggleAttribute("data-revealing", item.reveal > 0 && (shownLeft !== left || shownTop !== top));
+    const shownTop = clamp(top + (revealedTop - top) * item.reveal, motionBounds.top, motionBounds.bottom);
+    element.toggleAttribute("data-revealing", item.reveal > 0 && (revealedLeft !== left || revealedTop !== top));
     element.style.transform = `translate(${shownLeft}px, ${shownTop}px)`;
   }
+}
+
+function getNavigationBounds(scene, gap) {
+  return new Map(Array.from(navigation.querySelectorAll("button"), button => {
+    const rect = button.getBoundingClientRect();
+    return [button.getAttribute("aria-controls"), {
+      left: rect.left - scene.left - gap,
+      top: rect.top - scene.top - gap,
+      right: rect.right - scene.left + gap,
+      bottom: rect.bottom - scene.top + gap,
+    }];
+  }));
+}
+
+function placeAroundNavigation(item, { left, top, width, height }, scene, labels) {
+  // Each rectangle is a range of card positions on one side of every button.
+  // Keep the card in the same range while it drifts or slides into view.
+  const unbounded = { left: -Infinity, top: -Infinity, right: Infinity, bottom: Infinity };
+  const regions = labels.reduce((regions, label) => regions.flatMap(region => [
+    { ...region, right: Math.min(region.right, label.left - width) },
+    { ...region, left: Math.max(region.left, label.right) },
+    { ...region, bottom: Math.min(region.bottom, label.top - height) },
+    { ...region, top: Math.max(region.top, label.bottom) },
+  ]).filter(region => region.left <= region.right && region.top <= region.bottom), [unbounded]);
+
+  const visibleRight = Math.max(0, scene.width - width);
+  const visibleBottom = Math.max(0, scene.height - height);
+  const visibleLeft = clamp(left, 0, visibleRight);
+  const visibleTop = clamp(top, 0, visibleBottom);
+
+  let bestScore = Infinity;
+  for (const region of regions) {
+    const x = clamp(left, region.left, region.right);
+    const y = clamp(top, region.top, region.bottom);
+    const revealX = clamp(visibleLeft, region.left, region.right);
+    const revealY = clamp(visibleTop, region.top, region.bottom);
+    const revealClipping = Math.abs(revealX - clamp(revealX, 0, visibleRight))
+      + Math.abs(revealY - clamp(revealY, 0, visibleBottom));
+    const score = Math.hypot(x - left, y - top) + 2 * revealClipping;
+    if (score >= bestScore) continue;
+
+    bestScore = score;
+    item.motionBounds = region;
+    item.layout = { left: x, top: y, right: x + width, bottom: y + height, width, height };
+  }
+  item.element.style.width = `${width}px`;
 }
 
 // Spread the original anchors towards the edges of the available space.
@@ -139,21 +182,9 @@ function arrangeMusicItems() {
 
   const gap = Math.max(4, 8 * scale);
   const layoutHeight = availableHeight - Math.max(26, 38 * scale);
-  function relativeBounds(element, margin = 0) {
-    const r = element.getBoundingClientRect();
-    return {
-      left: r.left - scene.left - margin,
-      top: r.top - scene.top - margin,
-      right: r.right - scene.left + margin,
-      bottom: r.bottom - scene.top + margin,
-    };
-  }
-  const labelBounds = new Map(Array.from(navigation.querySelectorAll("button"), button => [
-    button.getAttribute("aria-controls"),
-    relativeBounds(button.querySelector("text"), gap),
-  ]));
+  const labelBounds = getNavigationBounds(scene, gap);
   const labels = [...labelBounds.values()];
-  const inFront = Array.from(navigation.querySelectorAll("button"), button => relativeBounds(button));
+  const inFront = [...labels];
 
   // Reserve a visible part of each card without undoing the overlapping collage.
   const frontToBack = [...items].reverse();
@@ -162,11 +193,10 @@ function arrangeMusicItems() {
     const height = cardHeight * scale;
     const anchorX = fitAnchor(item.x + item.width / 2, stageWidth / 2, edges.left, edges.right, availableWidth, width, gap);
     const labelAbove = labelBounds.get(item.element.dataset.belowLabel);
-    const avoidLabels = labelAbove ? labels.filter(label => label !== labelAbove) : labels;
     const bottom = labelAbove ? availableHeight : layoutHeight;
     // Tuck the cover beside the label if the viewport is too short to fit it below.
     const x = labelAbove && labelAbove.bottom + height + gap > bottom
-      ? Math.min(anchorX, labelAbove.left - width + 2 * gap)
+      ? Math.min(anchorX, labelAbove.left - width)
       : anchorX;
     const y = labelAbove?.bottom
       ?? fitAnchor(item.y + halfSize, stageHeight / 2, edges.top, edges.bottom, layoutHeight, height, gap);
@@ -176,12 +206,12 @@ function arrangeMusicItems() {
       return { left, top, right: left + width, bottom: top + height, width, height };
     };
     let box = makeBox(x, y);
-    let score = layoutScore(box, inFront, avoidLabels);
+    let score = layoutScore(box, inFront, labels);
     for (const step of [0.18, 0.36, 0.54, 0.72, 0.9]) {
       if (score === 7) break;
       for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, -1], [-1, 1], [1, 1]]) {
         const candidate = makeBox(x + dx * step * width, y + dy * step * height);
-        const candidateScore = layoutScore(candidate, inFront, avoidLabels);
+        const candidateScore = layoutScore(candidate, inFront, labels);
         if (candidateScore > score) {
           box = candidate;
           score = candidateScore;
@@ -189,9 +219,8 @@ function arrangeMusicItems() {
         if (score === 7) break;
       }
     }
-    item.layout = { x: box.left, y: box.top };
-    item.element.style.width = `${width}px`;
-    inFront.push(box);
+    placeAroundNavigation(item, box, scene, labels);
+    inFront.push(item.layout);
   }
 
   // Resize keeps the selected card in its current animation state.
@@ -207,12 +236,16 @@ function arrangeItems() {
   const logo = brand.getBoundingClientRect();
   scale = logo.width / 800;
   availableWidth = scene.width;
-  stageOffset = {
-    x: (scene.width - stageWidth * scale) / 2,
-    y: logo.top - scene.top + (logo.height - stageHeight * scale) / 2,
-  };
-  for (const { element, width } of activeGallery.items) {
-    element.style.width = `${width * scale}px`;
+  const offsetX = (scene.width - stageWidth * scale) / 2;
+  const offsetY = logo.top - scene.top + (logo.height - stageHeight * scale) / 2;
+  const labels = [...getNavigationBounds(scene, Math.max(4, 8 * scale)).values()];
+  for (const item of activeGallery.items) {
+    placeAroundNavigation(item, {
+      left: offsetX + item.x * scale,
+      top: offsetY + item.y * scale,
+      width: item.width * scale,
+      height: activeGallery.cardHeight * scale,
+    }, scene, labels);
   }
   placeItems();
 }

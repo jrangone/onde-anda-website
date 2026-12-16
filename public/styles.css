@@ -489,6 +489,7 @@ body:has(.video-viewer[open]) { overflow: hidden; }
 
   .floating-gallery {
     position: absolute;
+    z-index: 11;
     inset: 0;
   }
 
