@@ -18,7 +18,7 @@
     <meta name="twitter:card" content="summary_large_image">
     <link rel="icon" href="/favicon.png" type="image/png" sizes="64x64">
     <link rel="stylesheet" href="styles.css?v=b6938c2c88">
-    <script src="events.js?v=4b8523b333" defer></script>
+    <script src="events.js?v=dc6f248a41" defer></script>
   </head>
   <body>
     <main class="landing">
@@ -270,7 +270,8 @@
         <audio id="music-audio" preload="none"></audio>
       </section>
       <section class="merch-section" id="merch" aria-label="ONDE ANDA merch" hidden>
-        <button class="merch-item" type="button" aria-haspopup="dialog" data-image="assets/merch/third-birthday-tee.png">
+        <button class="merch-item" type="button" aria-haspopup="dialog" data-image="assets/merch/third-birthday-tee.png"
+                data-product-url="https://onde-anda.sumupstore.com/product/onde-anda-tee-3rd-birthday-edition">
           ONDE ANDA TEE — 3rd Birthday Edition
         </button>
       </section>
@@ -281,10 +282,11 @@
       </a>
     </main>
 
-    <dialog class="poster-viewer" aria-label="Image preview">
+    <dialog class="poster-viewer" aria-label="Image preview" aria-description="Press Escape or tap outside the image to close.">
       <button class="poster-viewer-frame" type="button" aria-label="Close image preview" aria-describedby="enlarged-poster" autofocus>
         <img id="enlarged-poster" alt="">
       </button>
+      <a class="poster-viewer-frame product-link" target="_blank" rel="noopener" aria-label="View the tee on SumUp (opens in a new tab)" hidden></a>
     </dialog>
     <dialog class="video-viewer" aria-label="ONDE ANDA video player" aria-description="Press Escape or tap outside the video to close.">
       <div class="video-player">

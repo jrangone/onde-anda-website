@@ -17,6 +17,8 @@ musicIndicator.className = "music-indicator";
 musicIndicator.setAttribute("aria-hidden", "true");
 const posterViewer = document.querySelector(".poster-viewer");
 const enlargedPoster = posterViewer.querySelector("img");
+const closeImageButton = posterViewer.querySelector("button");
+const productLink = posterViewer.querySelector(".product-link");
 const videoViewer = document.querySelector(".video-viewer");
 const videoPlayer = videoViewer.querySelector(".video-player");
 const watchLink = videoViewer.querySelector(".video-watch-link");
@@ -459,17 +461,29 @@ events.addEventListener("click", event => {
 
 const merchItem = merch.querySelector(".merch-item");
 merchItem.addEventListener("click", () => {
-  showImage(merchItem.dataset.image, merchItem.textContent.trim());
+  showImage(merchItem.dataset.image, merchItem.textContent.trim(), merchItem.dataset.productUrl);
 });
 
-function showImage(src, alt) {
+function showImage(src, alt, productUrl) {
+  const hasProductLink = Boolean(productUrl);
+  productLink.hidden = !hasProductLink;
+  closeImageButton.hidden = hasProductLink;
+  if (hasProductLink) {
+    productLink.href = productUrl;
+    productLink.append(enlargedPoster);
+  } else {
+    closeImageButton.append(enlargedPoster);
+  }
+
   enlargedPoster.src = src;
   enlargedPoster.alt = alt;
   setHoveredItem(null);
   showViewer(posterViewer);
 }
 
-posterViewer.addEventListener("click", () => posterViewer.close());
+posterViewer.addEventListener("click", event => {
+  if (!productLink.contains(event.target)) posterViewer.close();
+});
 
 videos.addEventListener("click", event => {
   const tile = event.target.closest(".video-tile");
