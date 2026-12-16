@@ -6,6 +6,7 @@ const brand = document.querySelector(".brand");
 const events = document.querySelector("#events");
 const videos = document.querySelector("#videos");
 const music = document.querySelector("#music");
+const merch = document.querySelector("#merch");
 const musicAudio = music.querySelector("audio");
 const musicStatus = music.querySelector(".music-status");
 const trackLabel = music.querySelector(".music-caption");
@@ -27,7 +28,7 @@ const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 // The desktop composition uses the coordinates in the 1680 × 1050 Figma frame.
 const stageWidth = 1680;
 const stageHeight = 1050;
-const galleries = [events, videos, music].map(section => ({
+const galleries = [events, videos, music, merch].map(section => ({
   section,
   stage: section.querySelector(".gallery-stage"),
   cardHeight: Number.parseFloat(section.style.getPropertyValue("--card-height")),
@@ -60,6 +61,7 @@ function clamp(value, minimum, maximum) {
 function placeItems(time = 0, moving = false, revealEase = 1) {
   const activeItem = hoveredItem || focusedItem;
   const { section, stage, cardHeight, items } = activeGallery;
+  if (!items.length) return;
   const stageBounds = activeItem || (section === music && selectedTrack) || items.some(item => item.reveal > 0)
     ? stage.getBoundingClientRect()
     : null;
@@ -229,7 +231,7 @@ function updateMotion() {
   cancelAnimationFrame(frame);
   previousTime = 0;
   follow = { x: 0, y: 0 };
-  if (!activeGallery) return;
+  if (!activeGallery?.items.length) return;
   if (stackedLayout.matches) {
     setHoveredItem(null);
     for (const { element } of activeGallery.items) {
@@ -429,7 +431,7 @@ for (const gallery of galleries) {
 }
 
 landing.addEventListener("pointermove", event => {
-  if (!activeGallery || stackedLayout.matches || event.pointerType === "touch") return;
+  if (!activeGallery?.items.length || stackedLayout.matches || event.pointerType === "touch") return;
 
   // Moving an item away from the cursor must not end the original hover.
   if (!containsPointer(hoverStart, event)
@@ -452,11 +454,20 @@ events.addEventListener("click", event => {
   if (!poster) return;
 
   const image = poster.querySelector("img");
-  enlargedPoster.src = image.currentSrc || image.src;
-  enlargedPoster.alt = image.alt;
+  showImage(image.currentSrc || image.src, image.alt);
+});
+
+const merchItem = merch.querySelector(".merch-item");
+merchItem.addEventListener("click", () => {
+  showImage(merchItem.dataset.image, merchItem.textContent.trim());
+});
+
+function showImage(src, alt) {
+  enlargedPoster.src = src;
+  enlargedPoster.alt = alt;
   setHoveredItem(null);
   showViewer(posterViewer);
-});
+}
 
 posterViewer.addEventListener("click", () => posterViewer.close());
 
@@ -554,7 +565,7 @@ document.addEventListener("keydown", event => {
 });
 
 const resize = new ResizeObserver(() => {
-  if (activeGallery && !stackedLayout.matches) arrangeItems();
+  if (activeGallery?.items.length && !stackedLayout.matches) arrangeItems();
   sizeMusicCaption();
 });
 resize.observe(landing);
@@ -563,6 +574,5 @@ document.fonts.ready.then(sizeMusicCaption);
 reducedMotion.addEventListener("change", updateMotion);
 stackedLayout.addEventListener("change", updateMotion);
 
-if (window.location.hash === "#music") {
-  showGallery(galleries.find(gallery => gallery.section === music));
-}
+const initialGallery = galleries.find(({ section }) => window.location.hash === "#" + section.id);
+if (initialGallery) showGallery(initialGallery);
