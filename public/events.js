@@ -64,7 +64,7 @@ function clamp(value, minimum, maximum) {
   return Math.min(Math.max(value, minimum), maximum);
 }
 
-function placeItems(time = 0, moving = false, revealEase = 1) {
+function placeItems(time = 0, moving = false, revealEase = 1, leadEase = revealEase) {
   const activeItem = hoveredItem || focusedItem;
   const { section, stage, cardHeight, items } = activeGallery;
   if (!items.length) return;
@@ -84,7 +84,7 @@ function placeItems(time = 0, moving = false, revealEase = 1) {
 
     const target = item === activeItem || element === selectedTrack ? 1 : 0;
     // Keep the Figma positions at rest. Hover brings clipped edges into view.
-    item.revealLead += (target - item.revealLead) * revealEase;
+    item.revealLead += (target - item.revealLead) * leadEase;
     item.reveal += (item.revealLead - item.reveal) * revealEase;
     if (target === 0 && item.reveal < 0.001) item.reveal = 0;
     const revealedLeft = clamp(left, 0, availableWidth - width * scale);
@@ -158,7 +158,11 @@ function animate(time) {
   const ease = 1 - Math.exp(-elapsed / 440);
   follow.x += (cursor.x - follow.x) * ease;
   follow.y += (cursor.y - follow.y) * ease;
-  placeItems(time, true, 1 - Math.exp(-elapsed / 215));
+  if (activeGallery.section === music) {
+    placeItems(time, true, 1 - Math.exp(-elapsed / 85), 1 - Math.exp(-elapsed / 40));
+  } else {
+    placeItems(time, true, 1 - Math.exp(-elapsed / 215));
+  }
   frame = requestAnimationFrame(animate);
 }
 
@@ -368,10 +372,12 @@ for (const gallery of galleries) {
 landing.addEventListener("pointermove", event => {
   if (!activeGallery?.items.length || stackedLayout.matches || event.pointerType === "touch") return;
 
-  // Moving an item away from the cursor must not end the original hover.
-  if (!containsPointer(hoverStart, event)
-      && !containsPointer(hoveredItem?.element.getBoundingClientRect(), event)) {
-    const element = event.target.closest(".floating-item");
+  const element = event.target.closest(".floating-item");
+  // Keep the hover when a cover slides away from the pointer. A newly
+  // pointed-at Music cover can take over even inside the old footprint.
+  if ((activeGallery.section === music && element && element !== hoveredItem?.element)
+      || (!containsPointer(hoverStart, event)
+        && !containsPointer(hoveredItem?.element.getBoundingClientRect(), event))) {
     setHoveredItem(activeGallery.items.find(item => item.element === element) ?? null);
   }
 

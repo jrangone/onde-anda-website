@@ -498,10 +498,11 @@ body:has(.video-viewer[open]) { overflow: hidden; }
   }
 
   #music .music-tile:has(.music-indicator) { z-index: 12; }
-  #music .music-tile:is([data-hovered], [data-revealing], :focus-visible) { z-index: 13; }
+  #music .music-tile:is([data-revealing], :focus-visible) { z-index: 13; }
+  #music .music-tile[data-hovered] { z-index: 14; }
 
   #music .music-caption {
-    z-index: 14;
+    z-index: 15;
     pointer-events: none;
   }
 }
