@@ -29,8 +29,10 @@ const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 const stageWidth = 1680;
 const stageHeight = 1050;
 
-// The Music composition extends beyond its Figma artboard.
-const musicBounds = { top: -51, right: 1734, bottom: 1143 };
+// Frame most of the Music collage while leaving the outer covers over the edge.
+const musicFrameWidth = 1720;
+const musicFrameHeight = 1110;
+const musicOverhang = 60;
 
 const galleries = [events, videos, music, merch].map(section => ({
   section,
@@ -104,6 +106,7 @@ function keepMusicCoversClear(gallery, scene) {
   ]));
   const gap = Math.max(4, 12 * scale);
   const height = gallery.cardHeight * scale;
+  const overhang = musicOverhang * scale;
   for (const item of gallery.items) {
     if (!item.element.dataset.clearLabel) continue;
 
@@ -118,8 +121,8 @@ function keepMusicCoversClear(gallery, scene) {
     if (side === "left") x = Math.min(x, bounds.left - scene.left - width - gap);
     if (side === "right") x = Math.max(x, bounds.right - scene.left + gap);
     item.layout = {
-      x: clamp(x, gap, scene.width - width - gap),
-      y: clamp(y, gap, scene.height - height - gap),
+      x: clamp(x, -overhang, scene.width - width + overhang),
+      y: clamp(y, -overhang, scene.height - height + overhang),
     };
   }
 }
@@ -135,14 +138,10 @@ function arrangeItems() {
     y: logo.top - scene.top + (logo.height - stageHeight * scale) / 2,
   };
   if (activeGallery.section === music) {
-    // Scale the artwork together so the overlapping groups stay in place.
-    const inset = Math.min(scene.width, scene.height) * 0.015;
-    const musicWidth = 2 * musicBounds.right - stageWidth;
-    const musicHeight = musicBounds.bottom - musicBounds.top;
-    scale = Math.min(wordmarkScale, (scene.width - 2 * inset) / musicWidth, (scene.height - 2 * inset) / musicHeight);
+    scale = Math.min(wordmarkScale, scene.width / musicFrameWidth, scene.height / musicFrameHeight);
     stageOffset = {
       x: (scene.width - stageWidth * scale) / 2,
-      y: (scene.height - (musicBounds.top + musicBounds.bottom) * scale) / 2,
+      y: (scene.height - stageHeight * scale) / 2,
     };
     music.style.setProperty("--music-cover-height", `${activeGallery.cardHeight * scale}px`);
     keepMusicCoversClear(activeGallery, scene);
