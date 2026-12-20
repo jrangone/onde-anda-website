@@ -52,7 +52,7 @@ async function changeGallery(request, response, signedIn) {
 
   try {
     const body = request.body
-    const entry = recordFrom(body)
+    const entry = await recordFrom(body)
     const uploads = [
       { field: 'file', path: entry.mediaPath, mediaType: body.mediaType },
       { field: 'cover', path: entry.coverPath, mediaType: body.coverMediaType },
