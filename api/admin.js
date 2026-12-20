@@ -53,16 +53,24 @@ async function changeGallery(request, response, signedIn) {
   try {
     const body = request.body
     const entry = recordFrom(body)
-    if (body.action === 'prepare-upload' && entry.mediaPath) {
-      if (await mediaDetails(entry.mediaPath)) return response.json({ uploaded: true })
-      const uploadUrl = await signedMediaUrl(entry.mediaPath, 'put', {
-        allowedContentTypes: [body.mediaType],
-        maximumSizeInBytes: types[body.mediaType].maxBytes,
-      })
-      return response.json({ uploadUrl })
+    const uploads = [
+      { field: 'file', path: entry.mediaPath, mediaType: body.mediaType },
+      { field: 'cover', path: entry.coverPath, mediaType: body.coverMediaType },
+      { field: 'thumbnail', path: entry.thumbnailPath, mediaType: body.thumbnailMediaType },
+    ].filter(({ path }) => path)
+    if (body.action === 'prepare-upload' && uploads.length) {
+      const plans = await Promise.all(uploads.map(async ({ field, path, mediaType }) => {
+        if (await mediaDetails(path)) return { field, uploaded: true }
+        const uploadUrl = await signedMediaUrl(path, 'put', {
+          allowedContentTypes: [mediaType],
+          maximumSizeInBytes: types[mediaType].maxBytes,
+        })
+        return { field, uploadUrl }
+      }))
+      return response.json({ plans })
     }
     if (body.action !== 'publish') throw new InputError('Choose a valid action.')
-    if (entry.mediaPath) await validateMedia(entry.mediaPath, body.mediaType, types[body.mediaType])
+    await Promise.all(uploads.map(({ path, mediaType }) => validateMedia(path, mediaType, types[mediaType])))
     await saveEntry(entry)
     return response.status(201).json({ saved: true })
   } catch (error) {

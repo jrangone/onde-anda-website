@@ -150,6 +150,9 @@ function arrangeItems() {
   for (const { element, width } of activeGallery.items) {
     element.style.width = `${width * scale}px`;
   }
+  if (activeGallery.section === merch) {
+    for (const item of activeGallery.items) item.height = item.element.offsetHeight / scale;
+  }
   placeItems();
 }
 
@@ -553,8 +556,11 @@ function createMediaImage(src, alt, width, height) {
   return image;
 }
 
+function catalogMediaUrl(path) {
+  return "/gallery-content?media=" + encodeURIComponent(path);
+}
+
 function galleryEntryTile(entry) {
-  const src = "/gallery-content?media=" + encodeURIComponent(entry.mediaPath ?? "");
   const link = entry.ticketUrl || entry.storeUrl || (entry.section === "video" && !entry.videoId ? entry.videoUrl : "");
   const tile = document.createElement(link ? "a" : "button");
   if (link) {
@@ -571,7 +577,7 @@ function galleryEntryTile(entry) {
     const date = new Intl.DateTimeFormat("en-GB", { dateStyle: "long", timeZone: "UTC" }).format(new Date(entry.date));
     tile.className = "floating-item event-poster";
     tile.dataset.eventDate = entry.date;
-    tile.append(createMediaImage(src, `ONDE ANDA poster for ${date}`, entry.width, entry.height));
+    tile.append(createMediaImage(catalogMediaUrl(entry.mediaPath), `ONDE ANDA poster for ${date}`, entry.width, entry.height));
     if (link) {
       tile.setAttribute("aria-label", `Tickets for ${date}`);
       const badge = document.createElement("span");
@@ -590,6 +596,10 @@ function galleryEntryTile(entry) {
     if (entry.videoId) {
       tile.dataset.videoId = entry.videoId;
       tile.setAttribute("aria-haspopup", "dialog");
+    }
+    if (entry.thumbnailPath) {
+      tile.append(createMediaImage(catalogMediaUrl(entry.thumbnailPath), "Play video", entry.width, entry.height));
+    } else if (entry.videoId) {
       tile.append(createMediaImage(`https://i.ytimg.com/vi/${entry.videoId}/mqdefault.jpg`, "Play YouTube video", 320, 180));
     } else {
       tile.classList.add("text-tile");
@@ -600,22 +610,28 @@ function galleryEntryTile(entry) {
   }
   if (entry.section === "music") {
     const caption = `${entry.title} - ${entry.artist}`;
-    tile.className = "floating-item music-tile text-tile";
-    tile.dataset.audio = src;
+    tile.className = "floating-item music-tile";
+    tile.dataset.audio = catalogMediaUrl(entry.mediaPath);
     tile.setAttribute("aria-pressed", "false");
     tile.setAttribute("aria-label", caption);
-    const title = document.createElement("span");
-    title.textContent = entry.title;
-    const artist = document.createElement("span");
-    artist.textContent = entry.artist;
-    tile.append(title, artist);
+    if (entry.coverPath) {
+      tile.append(createMediaImage(catalogMediaUrl(entry.coverPath), "", entry.width, entry.height));
+    } else {
+      tile.classList.add("text-tile");
+      const title = document.createElement("span");
+      title.textContent = entry.title;
+      const artist = document.createElement("span");
+      artist.textContent = entry.artist;
+      tile.append(title, artist);
+    }
     trackNames.push(caption);
     return tile;
   }
 
   tile.className = "floating-item merch-item";
-  tile.append(createMediaImage(src, "ONDE ANDA merchandise", entry.width, entry.height));
-  tile.setAttribute("aria-label", "View merchandise in the web store");
+  const description = document.createElement("span");
+  description.textContent = entry.description || "View merchandise in the web store";
+  tile.append(createMediaImage(catalogMediaUrl(entry.mediaPath), "", entry.width, entry.height), description);
   return tile;
 }
 
@@ -631,8 +647,8 @@ function addGalleryEntry(entry) {
   if (!Object.hasOwn(additionalPositions, entry.section)) return;
   const { section, stage, items, cardHeight } = galleries.find(({ section }) =>
     section.id === (entry.section === "video" ? "videos" : entry.section));
-  const width = { events: Number(section.dataset.cardWidth), video: 473, music: 220, merch: 290 }[entry.section];
-  const height = entry.height ? width * entry.height / entry.width : cardHeight;
+  const width = { video: 473, music: 220 }[entry.section] ?? Number(section.dataset.cardWidth);
+  const height = entry.section === "events" ? width * entry.height / entry.width : cardHeight;
   const positions = additionalPositions[entry.section];
   let [x, y] = positions[0];
   let smallestOverlap = Infinity;
@@ -647,7 +663,7 @@ function addGalleryEntry(entry) {
   }
   const element = galleryEntryTile(entry);
   element.dataset.adminContent = entry.id;
-  if (entry.width) element.style.setProperty("--upload-aspect", `${entry.width} / ${entry.height}`);
+  if (entry.section === "events") element.style.setProperty("--upload-aspect", `${entry.width} / ${entry.height}`);
   items.push({ element, index: items.length, x, y, width, height, revealLead: 0, reveal: 0 });
   stage.append(element);
 }

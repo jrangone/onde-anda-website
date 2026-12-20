@@ -1,5 +1,8 @@
-const { mediaPattern } = require('../lib/gallery-content.cjs')
+const { entryMediaPaths, mediaPattern } = require('../lib/gallery-content.cjs')
 const { readCatalog, signedMediaUrl, storageReady } = require('../lib/gallery-storage.cjs')
+
+// The birthday tee has a permanent gallery tile. Retire its duplicate upload.
+const retiredTeeUpload = '94fa67a0-c169-4ea8-ae2a-e26205fe5531'
 
 module.exports = async function galleryContent(request, response) {
   response.setHeader('Cache-Control', 'private, no-store')
@@ -12,9 +15,10 @@ module.exports = async function galleryContent(request, response) {
   if (!storageReady()) return media ? response.status(404).end() : response.json([])
 
   try {
-    const { entries } = await readCatalog()
+    const catalog = await readCatalog()
+    const entries = catalog.entries.filter(entry => entry.id !== retiredTeeUpload)
     if (!media) return response.json(entries)
-    if (typeof media !== 'string' || !mediaPattern.test(media) || !entries.some(entry => entry.mediaPath === media)) {
+    if (typeof media !== 'string' || !mediaPattern.test(media) || !entries.some(entry => entryMediaPaths(entry).includes(media))) {
       return response.status(404).end()
     }
     const location = await signedMediaUrl(media, 'get')

@@ -1,3 +1,5 @@
+import { videoThumbnailTime } from './video-link.mjs';
+
 const form = document.querySelector('form[data-section]');
 const button = form.querySelector('button[type="submit"]');
 const status = document.querySelector('#save-status');
@@ -6,9 +8,27 @@ const { section, destination } = form.dataset;
 const mimeByExtension = {
   jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', pdf: 'application/pdf', mp3: 'audio/mpeg',
 };
-const limits = { events: 15, merch: 15, music: 100 };
+const allowedTypes = {
+  file: { events: ['image/jpeg', 'image/png', 'application/pdf'], merch: ['image/jpeg', 'image/png'], music: ['audio/mpeg'] },
+  cover: { music: ['image/jpeg'] },
+  thumbnail: { video: ['image/jpeg', 'image/png'] },
+};
 let draftId;
-let preparedFile;
+const preparedFiles = new WeakMap();
+
+function updateThumbnailField() {
+  if (section !== 'video') return;
+  const { videoUrl, thumbnail } = form.elements;
+  let timestamp = null;
+  try { timestamp = videoThumbnailTime(new URL(videoUrl.value)); } catch {}
+  const hasTimestamp = Number.isFinite(timestamp);
+  form.querySelector('.timestamp-thumbnail').hidden = !hasTimestamp;
+  thumbnail.disabled = !hasTimestamp;
+  thumbnail.required = hasTimestamp;
+}
+
+form.elements.videoUrl?.addEventListener('input', updateThumbnailField);
+updateThumbnailField();
 
 form.addEventListener('change', () => {
   draftId = null;
@@ -56,17 +76,15 @@ async function firstPdfPage(file) {
   }
 }
 
-async function prepareFile(file) {
-  if (preparedFile?.original === file) return preparedFile;
+async function prepareFile(field, file) {
+  if (preparedFiles.has(file)) return preparedFiles.get(file);
   const extension = file.name.split('.').pop().toLowerCase();
   let mediaType = mimeByExtension[extension];
-  const accepted = section === 'music' ? ['audio/mpeg']
-    : section === 'events' ? ['image/jpeg', 'image/png', 'application/pdf']
-      : ['image/jpeg', 'image/png'];
-  if (!accepted.includes(mediaType)) throw new Error('Choose a supported file format.');
-  if (!file.size || file.size > limits[section] * 1024 * 1024) {
-    throw new Error(`Choose a file up to ${limits[section]} MB.`);
+  if (!allowedTypes[field][section].includes(mediaType)) {
+    throw new Error(field === 'cover' ? 'Choose a JPG for the cover image.' : 'Choose a supported file format.');
   }
+  const limit = mediaType === 'audio/mpeg' ? 100 : 15;
+  if (!file.size || file.size > limit * 1024 * 1024) throw new Error(`Choose a file up to ${limit} MB.`);
   let media = { bytes: file };
   if (mediaType === 'application/pdf') {
     showStatus('Preparing the first page of your PDF…');
@@ -80,8 +98,9 @@ async function prepareFile(file) {
     media.height = bitmap.height;
     bitmap.close();
   }
-  preparedFile = { original: file, mediaType, ...media };
-  return preparedFile;
+  const prepared = { mediaType, ...media };
+  preparedFiles.set(file, prepared);
+  return prepared;
 }
 
 async function adminRequest(body) {
@@ -102,36 +121,47 @@ form.addEventListener('submit', async event => {
   if (button.disabled) return;
   const fields = new FormData(form);
   draftId ??= crypto.randomUUID();
-  const file = form.elements.file?.files[0];
-  fields.delete('file');
+  const files = ['file', 'cover', 'thumbnail'].flatMap(field => {
+    const file = fields.get(field);
+    fields.delete(field);
+    return file?.name ? [[field, file]] : [];
+  });
   const record = { id: draftId, section, ...Object.fromEntries(fields) };
+  const inputs = [...form.querySelectorAll('input:not(:disabled)')];
+  inputs.forEach(input => { input.disabled = true; });
   galleryLink.hidden = true;
   button.disabled = true;
   form.setAttribute('aria-busy', 'true');
   try {
-    if (file) {
-      const { bytes, mediaType, width, height } = await prepareFile(file);
-      Object.assign(record, { mediaType, width, height });
-      showStatus('Uploading…');
-      const { uploadUrl, uploaded } = await adminRequest({ ...record, action: 'prepare-upload' });
-      if (!uploaded) {
-        const upload = await fetch(uploadUrl, {
-          method: 'PUT', body: bytes, headers: { 'Content-Type': mediaType },
-        });
-        if (!upload.ok) throw new Error('Upload failed. Please try again with the same file.');
+    if (files.length) {
+      const prepared = {};
+      for (const [field, file] of files) {
+        const { bytes, mediaType, width, height } = await prepareFile(field, file);
+        prepared[field] = { bytes, mediaType };
+        const metadata = field === 'file' ? { mediaType, width, height }
+          : { [`${field}MediaType`]: mediaType, [`${field}Width`]: width, [`${field}Height`]: height };
+        Object.assign(record, metadata);
       }
+      showStatus('Uploading…');
+      const { plans } = await adminRequest({ ...record, action: 'prepare-upload' });
+      await Promise.all(plans.filter(plan => !plan.uploaded).map(async ({ field, uploadUrl }) => {
+        const { bytes, mediaType } = prepared[field];
+        const upload = await fetch(uploadUrl, { method: 'PUT', body: bytes, headers: { 'Content-Type': mediaType } });
+        if (!upload.ok) throw new Error('Upload failed. Please try again with the same files.');
+      }));
     }
     showStatus(`Saving to the ${destination}…`);
     await adminRequest({ ...record, action: 'publish' });
     form.reset();
     draftId = null;
-    preparedFile = null;
     showStatus(destination === 'preview' ? 'Added to the preview.' : 'Published to the website.');
     galleryLink.hidden = false;
   } catch (error) {
     showStatus(error.message || 'This entry could not be saved.', true);
   } finally {
     button.disabled = false;
+    inputs.forEach(input => { input.disabled = false; });
+    updateThumbnailField();
     form.removeAttribute('aria-busy');
   }
 });
