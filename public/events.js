@@ -219,6 +219,29 @@ function loadYouTubeApi() {
 }
 
 function mountVideo(tile, container, onFailure) {
+  if (tile.dataset.videoSource) {
+    const video = document.createElement("video");
+    video.controls = true;
+    video.playsInline = true;
+    video.src = tile.dataset.videoSource;
+    function stop() {
+      video.pause();
+      video.remove();
+      video.removeAttribute("src");
+      video.load();
+    }
+    video.addEventListener("error", () => {
+      if (!video.isConnected) return;
+      stop();
+      onFailure();
+    });
+    container.append(video);
+    video.play().catch(() => {
+      // The controls let the visitor start playback if the browser blocks it.
+    });
+    return stop;
+  }
+
   const url = new URL(`https://www.youtube.com/embed/${tile.dataset.videoId}`);
   url.searchParams.set("enablejsapi", "1");
   url.searchParams.set("origin", window.location.origin);
@@ -415,14 +438,17 @@ events.addEventListener("click", event => {
 posterViewer.addEventListener("click", () => posterViewer.close());
 
 videos.addEventListener("click", event => {
-  const tile = event.target.closest(".video-tile[data-video-id]");
+  const tile = event.target.closest(".video-tile:is([data-video-id], [data-video-source])");
   if (!tile) return;
 
   setHoveredItem(null);
   const image = tile.querySelector("img");
-  videoCover.src = image.currentSrc || image.src;
+  if (image) videoCover.src = image.currentSrc || image.src;
+  else videoCover.removeAttribute("src");
+  videoCover.hidden = !image;
   videoStatus.hidden = true;
-  watchLink.href = `https://www.youtube.com/watch?v=${tile.dataset.videoId}`;
+  watchLink.href = tile.dataset.videoSource || `https://www.youtube.com/watch?v=${tile.dataset.videoId}`;
+  watchLink.textContent = tile.dataset.videoSource ? "Open video" : "Watch on YouTube";
   showViewer(videoViewer);
   stopViewer = mountVideo(tile, videoPlayer, () => {
     stopViewer = null;
@@ -561,7 +587,8 @@ function catalogMediaUrl(path) {
 }
 
 function galleryEntryTile(entry) {
-  const link = entry.ticketUrl || entry.storeUrl || (entry.section === "video" && !entry.videoId ? entry.videoUrl : "");
+  const opensVideo = entry.section === "video" && (entry.videoId || entry.directVideo);
+  const link = entry.ticketUrl || entry.storeUrl || (entry.section === "video" && !opensVideo ? entry.videoUrl : "");
   const tile = document.createElement(link ? "a" : "button");
   if (link) {
     tile.href = link;
@@ -593,14 +620,28 @@ function galleryEntryTile(entry) {
     const card = document.createElement("div");
     card.className = "floating-item video-card";
     tile.className = "video-tile";
-    if (entry.videoId) {
-      tile.dataset.videoId = entry.videoId;
-      tile.setAttribute("aria-haspopup", "dialog");
-    }
+    if (opensVideo) tile.setAttribute("aria-haspopup", "dialog");
+    if (entry.videoId) tile.dataset.videoId = entry.videoId;
+    if (entry.directVideo) tile.dataset.videoSource = entry.videoUrl;
     if (entry.thumbnailPath) {
       tile.append(createMediaImage(catalogMediaUrl(entry.thumbnailPath), "Play video", entry.width, entry.height));
     } else if (entry.videoId) {
       tile.append(createMediaImage(`https://i.ytimg.com/vi/${entry.videoId}/mqdefault.jpg`, "Play YouTube video", 320, 180));
+    } else if (entry.directVideo) {
+      const preview = document.createElement("video");
+      preview.preload = "metadata";
+      preview.muted = true;
+      preview.playsInline = true;
+      preview.setAttribute("aria-hidden", "true");
+      const url = new URL(entry.videoUrl);
+      if (entry.thumbnailTime !== undefined) url.hash = `t=${entry.thumbnailTime}`;
+      preview.src = url.href;
+      preview.addEventListener("error", () => {
+        tile.classList.add("text-tile");
+        tile.textContent = "Play video";
+      }, { once: true });
+      tile.setAttribute("aria-label", "Play video");
+      tile.append(preview);
     } else {
       tile.classList.add("text-tile");
       tile.textContent = "Watch on " + new URL(entry.videoUrl).hostname.replace(/^www\./, "");

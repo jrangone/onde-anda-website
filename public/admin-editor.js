@@ -1,5 +1,3 @@
-import { videoThumbnailTime } from './video-link.mjs';
-
 const form = document.querySelector('form[data-section]');
 const button = form.querySelector('button[type="submit"]');
 const status = document.querySelector('#save-status');
@@ -11,24 +9,9 @@ const mimeByExtension = {
 const allowedTypes = {
   file: { events: ['image/jpeg', 'image/png', 'application/pdf'], merch: ['image/jpeg', 'image/png'], music: ['audio/mpeg'] },
   cover: { music: ['image/jpeg'] },
-  thumbnail: { video: ['image/jpeg', 'image/png'] },
 };
 let draftId;
 const preparedFiles = new WeakMap();
-
-function updateThumbnailField() {
-  if (section !== 'video') return;
-  const { videoUrl, thumbnail } = form.elements;
-  let timestamp = null;
-  try { timestamp = videoThumbnailTime(new URL(videoUrl.value)); } catch {}
-  const hasTimestamp = Number.isFinite(timestamp);
-  form.querySelector('.timestamp-thumbnail').hidden = !hasTimestamp;
-  thumbnail.disabled = !hasTimestamp;
-  thumbnail.required = hasTimestamp;
-}
-
-form.elements.videoUrl?.addEventListener('input', updateThumbnailField);
-updateThumbnailField();
 
 form.addEventListener('change', () => {
   draftId = null;
@@ -121,7 +104,7 @@ form.addEventListener('submit', async event => {
   if (button.disabled) return;
   const fields = new FormData(form);
   draftId ??= crypto.randomUUID();
-  const files = ['file', 'cover', 'thumbnail'].flatMap(field => {
+  const files = ['file', 'cover'].flatMap(field => {
     const file = fields.get(field);
     fields.delete(field);
     return file?.name ? [[field, file]] : [];
@@ -161,7 +144,6 @@ form.addEventListener('submit', async event => {
   } finally {
     button.disabled = false;
     inputs.forEach(input => { input.disabled = false; });
-    updateThumbnailField();
     form.removeAttribute('aria-busy');
   }
 });

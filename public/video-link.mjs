@@ -1,3 +1,7 @@
+export function isDirectVideo(url) {
+  return /\.(?:mp4|webm)$/i.test(url.pathname);
+}
+
 export function videoThumbnailTime(url) {
   const fragment = new URLSearchParams(url.hash.slice(1));
   const raw = url.searchParams.get("t") ?? url.searchParams.get("start") ?? fragment.get("t");

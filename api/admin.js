@@ -56,7 +56,6 @@ async function changeGallery(request, response, signedIn) {
     const uploads = [
       { field: 'file', path: entry.mediaPath, mediaType: body.mediaType },
       { field: 'cover', path: entry.coverPath, mediaType: body.coverMediaType },
-      { field: 'thumbnail', path: entry.thumbnailPath, mediaType: body.thumbnailMediaType },
     ].filter(({ path }) => path)
     if (body.action === 'prepare-upload' && uploads.length) {
       const plans = await Promise.all(uploads.map(async ({ field, path, mediaType }) => {
