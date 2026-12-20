@@ -218,6 +218,39 @@ html:has(.sticker-cursor:popover-open) * {
 
 .gallery-stage .event-poster img { object-fit: cover; }
 
+.gallery-stage :is(.event-poster, .merch-item)[data-admin-content] {
+  block-size: auto;
+  aspect-ratio: var(--upload-aspect);
+}
+
+.gallery-stage .event-poster[data-admin-content] img {
+  block-size: auto;
+  object-fit: contain;
+}
+
+.floating-item.text-tile, .video-tile.text-tile {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: .25em;
+  background: #e8cb5c;
+  color: #2a4024;
+  font: 700 clamp(.85rem, 1.6vw, 1.4rem)/1.2 "Young Serif", Georgia, serif;
+  padding: .8em;
+  text-align: center;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.text-tile span + span {
+  font-size: .75em;
+  font-weight: 400;
+}
+
+.music-tile.text-tile:has(.music-indicator) > span:not(.music-indicator) {
+  visibility: hidden;
+}
+
 a.event-poster { z-index: 1; }
 .video-card:focus-within { z-index: 2; }
 .music-tile:has(.music-indicator) { z-index: 4; }

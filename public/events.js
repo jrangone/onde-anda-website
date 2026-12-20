@@ -24,6 +24,7 @@ const videoStatus = videoViewer.querySelector(".video-status");
 const videoCover = videoPlayer.querySelector("img");
 const stackedLayout = window.matchMedia("(width <= 699px), (any-hover: none) and (any-pointer: coarse)");
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+const ticketDateFormatter = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/London" });
 
 // The desktop composition uses the coordinates in the 1680 × 1050 Figma frame.
 const stageWidth = 1680;
@@ -91,7 +92,7 @@ function placeItems(time = 0, moving = false, revealEase = 1, leadEase = revealE
     const shownLeft = left + (revealedLeft - left) * item.reveal;
     let revealedTop = Math.max(top, 0);
     if (stageBounds && item.reveal > 0) {
-      revealedTop = clamp(top, frameTop, Math.max(frameTop, frameBottom - cardHeight * scale));
+      revealedTop = clamp(top, frameTop, Math.max(frameTop, frameBottom - (item.height ?? cardHeight) * scale));
     }
     const shownTop = top + (revealedTop - top) * item.reveal;
     element.toggleAttribute("data-revealing", item.reveal > 0 && (shownLeft !== left || shownTop !== top));
@@ -345,6 +346,7 @@ function showGallery(gallery) {
   if (gallery) {
     gallery.section.hidden = false;
     gallery.toggle.setAttribute("aria-expanded", "true");
+    if (gallery.section === events) expireTicketLinks();
   }
   landing.classList.toggle("gallery-open", Boolean(gallery));
   cursor = { x: 0, y: 0 };
@@ -391,8 +393,14 @@ landing.addEventListener("pointerleave", () => {
 });
 
 events.addEventListener("click", event => {
-  const poster = event.target.closest("button.event-poster");
+  let poster = event.target.closest(".event-poster");
   if (!poster) return;
+  if (poster.matches("a")) {
+    const button = expireTicketLinks(poster);
+    if (!button) return;
+    event.preventDefault();
+    poster = button;
+  }
 
   const image = poster.querySelector("img");
   enlargedPoster.src = image.currentSrc || image.src;
@@ -404,7 +412,7 @@ events.addEventListener("click", event => {
 posterViewer.addEventListener("click", () => posterViewer.close());
 
 videos.addEventListener("click", event => {
-  const tile = event.target.closest(".video-tile");
+  const tile = event.target.closest(".video-tile[data-video-id]");
   if (!tile) return;
 
   setHoveredItem(null);
@@ -511,3 +519,152 @@ stackedLayout.addEventListener("change", updateMotion);
 
 const initialGallery = galleries.find(({ section }) => window.location.hash === "#" + section.id);
 if (initialGallery) showGallery(initialGallery);
+
+function expireTicketLinks(onlyPoster) {
+  const today = ticketDateFormatter.format(new Date());
+  const eventGallery = galleries.find(gallery => gallery.section === events);
+  let replacement;
+  for (const item of eventGallery.items) {
+    const { element } = item;
+    if ((onlyPoster && element !== onlyPoster) || !element.matches("a[data-event-date]")
+        || element.dataset.eventDate >= today) continue;
+
+    replacement = document.createElement("button");
+    replacement.type = "button";
+    replacement.setAttribute("aria-haspopup", "dialog");
+    for (const attribute of ["class", "style", "data-event-date", "data-admin-content", "data-hovered", "data-revealing"]) {
+      if (element.hasAttribute(attribute)) replacement.setAttribute(attribute, element.getAttribute(attribute));
+    }
+    replacement.append(element.querySelector("img"));
+    const hadFocus = element === document.activeElement;
+    element.replaceWith(replacement);
+    item.element = replacement;
+    if (hadFocus) replacement.focus({ preventScroll: true });
+  }
+  return replacement;
+}
+
+function createMediaImage(src, alt, width, height) {
+  const image = new Image(width, height);
+  image.src = src;
+  image.alt = alt;
+  image.loading = "lazy";
+  image.decoding = "async";
+  return image;
+}
+
+function galleryEntryTile(entry) {
+  const src = "/gallery-content?media=" + encodeURIComponent(entry.mediaPath ?? "");
+  const link = entry.ticketUrl || entry.storeUrl || (entry.section === "video" && !entry.videoId ? entry.videoUrl : "");
+  const tile = document.createElement(link ? "a" : "button");
+  if (link) {
+    tile.href = link;
+    if (entry.section !== "events") {
+      tile.target = "_blank";
+      tile.rel = "noopener";
+    }
+  } else {
+    tile.type = "button";
+  }
+
+  if (entry.section === "events") {
+    const date = new Intl.DateTimeFormat("en-GB", { dateStyle: "long", timeZone: "UTC" }).format(new Date(entry.date));
+    tile.className = "floating-item event-poster";
+    tile.dataset.eventDate = entry.date;
+    tile.append(createMediaImage(src, `ONDE ANDA poster for ${date}`, entry.width, entry.height));
+    if (link) {
+      tile.setAttribute("aria-label", `Tickets for ${date}`);
+      const badge = document.createElement("span");
+      badge.className = "ticket-label";
+      badge.textContent = "Tickets";
+      tile.append(badge);
+    } else {
+      tile.setAttribute("aria-haspopup", "dialog");
+    }
+    return tile;
+  }
+  if (entry.section === "video") {
+    const card = document.createElement("div");
+    card.className = "floating-item video-card";
+    tile.className = "video-tile";
+    if (entry.videoId) {
+      tile.dataset.videoId = entry.videoId;
+      tile.setAttribute("aria-haspopup", "dialog");
+      tile.append(createMediaImage(`https://i.ytimg.com/vi/${entry.videoId}/mqdefault.jpg`, "Play YouTube video", 320, 180));
+    } else {
+      tile.classList.add("text-tile");
+      tile.textContent = "Watch on " + new URL(entry.videoUrl).hostname.replace(/^www\./, "");
+    }
+    card.append(tile);
+    return card;
+  }
+  if (entry.section === "music") {
+    const caption = `${entry.title} - ${entry.artist}`;
+    tile.className = "floating-item music-tile text-tile";
+    tile.dataset.audio = src;
+    tile.setAttribute("aria-pressed", "false");
+    tile.setAttribute("aria-label", caption);
+    const title = document.createElement("span");
+    title.textContent = entry.title;
+    const artist = document.createElement("span");
+    artist.textContent = entry.artist;
+    tile.append(title, artist);
+    trackNames.push(caption);
+    return tile;
+  }
+
+  tile.className = "floating-item merch-item";
+  tile.append(createMediaImage(src, "ONDE ANDA merchandise", entry.width, entry.height));
+  tile.setAttribute("aria-label", "View merchandise in the web store");
+  return tile;
+}
+
+// New entries use open areas around the collage. Existing positions stay fixed.
+const additionalPositions = {
+  events: [[1450, 94], [35, 665], [1290, 675], [250, 560], [1020, 855], [1530, 332], [440, 780], [95, 335]],
+  video: [[135, 340], [92, 750], [295, 64], [1065, 720], [265, 850], [1300, 460]],
+  music: [[245, 135], [1455, 195], [1300, 790], [455, 820], [820, 875], [960, 42], [1440, 610]],
+  merch: [[1215, 618], [1420, 320], [930, 790], [400, 780], [78, 445], [1180, 120]],
+};
+
+function addGalleryEntry(entry) {
+  if (!Object.hasOwn(additionalPositions, entry.section)) return;
+  const { section, stage, items, cardHeight } = galleries.find(({ section }) =>
+    section.id === (entry.section === "video" ? "videos" : entry.section));
+  const width = { events: Number(section.dataset.cardWidth), video: 473, music: 220, merch: 290 }[entry.section];
+  const height = entry.height ? width * entry.height / entry.width : cardHeight;
+  const positions = additionalPositions[entry.section];
+  let [x, y] = positions[0];
+  let smallestOverlap = Infinity;
+  for (const [left, top] of positions) {
+    const overlap = items.reduce((area, item) => area +
+      Math.max(0, Math.min(left + width, item.x + item.width) - Math.max(left, item.x)) *
+      Math.max(0, Math.min(top + height, item.y + (item.height ?? cardHeight)) - Math.max(top, item.y)), 0);
+    if (overlap < smallestOverlap) {
+      smallestOverlap = overlap;
+      [x, y] = [left, top];
+    }
+  }
+  const element = galleryEntryTile(entry);
+  element.dataset.adminContent = entry.id;
+  if (entry.width) element.style.setProperty("--upload-aspect", `${entry.width} / ${entry.height}`);
+  items.push({ element, index: items.length, x, y, width, height, revealLead: 0, reveal: 0 });
+  stage.append(element);
+}
+
+fetch("/gallery-content", { cache: "no-store" }).then(async response => {
+  if (!response.ok) return;
+  const entries = await response.json();
+  for (const entry of entries) addGalleryEntry(entry);
+  expireTicketLinks();
+  if (entries.length) {
+    updateMotion();
+    sizeMusicCaption();
+  }
+}).catch(() => {
+  // The original collage also runs as a standalone static site.
+});
+
+setInterval(() => {
+  if (!events.hidden) expireTicketLinks();
+}, 60_000);

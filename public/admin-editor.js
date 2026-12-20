@@ -1,0 +1,137 @@
+const form = document.querySelector('form[data-section]');
+const button = form.querySelector('button[type="submit"]');
+const status = document.querySelector('#save-status');
+const galleryLink = document.querySelector('.gallery-link');
+const section = form.dataset.section;
+const mimeByExtension = {
+  jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', pdf: 'application/pdf', mp3: 'audio/mpeg',
+};
+const limits = { events: 15, merch: 15, music: 100 };
+let draftId;
+let preparedFile;
+
+form.addEventListener('change', () => {
+  draftId = null;
+  galleryLink.hidden = true;
+});
+
+function showStatus(message, failed = false) {
+  status.hidden = false;
+  status.textContent = message;
+  status.classList.toggle('error', failed);
+}
+
+async function firstPdfPage(file) {
+  const pdfjs = await import('/admin-pdf/pdf.min.mjs');
+  pdfjs.GlobalWorkerOptions.workerSrc = '/admin-pdf/pdf.worker.min.mjs';
+  const task = pdfjs.getDocument({
+    data: await file.arrayBuffer(),
+    isEvalSupported: false,
+    cMapUrl: '/admin-pdf/cmaps/',
+    iccUrl: '/admin-pdf/iccs/',
+    standardFontDataUrl: '/admin-pdf/standard_fonts/',
+    wasmUrl: '/admin-pdf/wasm/',
+  });
+  try {
+    const pdf = await task.promise;
+    const page = await pdf.getPage(1);
+    const original = page.getViewport({ scale: 1 });
+    const viewport = page.getViewport({ scale: 2400 / Math.max(original.width, original.height) });
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.ceil(viewport.width);
+    canvas.height = Math.ceil(viewport.height);
+    await page.render({
+      canvas,
+      canvasContext: canvas.getContext('2d'),
+      viewport,
+      background: '#ffffff',
+    }).promise;
+    const image = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.94));
+    if (!image) throw new Error('Empty image');
+    return { bytes: image, width: canvas.width, height: canvas.height };
+  } catch {
+    throw new Error('This PDF could not be read. Try a JPG or PNG export of the poster.');
+  } finally {
+    await task.destroy();
+  }
+}
+
+async function prepareFile(file) {
+  if (preparedFile?.original === file) return preparedFile;
+  const extension = file.name.split('.').pop().toLowerCase();
+  let mediaType = mimeByExtension[extension];
+  const accepted = section === 'music' ? ['audio/mpeg']
+    : section === 'events' ? ['image/jpeg', 'image/png', 'application/pdf']
+      : ['image/jpeg', 'image/png'];
+  if (!accepted.includes(mediaType)) throw new Error('Choose a supported file format.');
+  if (!file.size || file.size > limits[section] * 1024 * 1024) {
+    throw new Error(`Choose a file up to ${limits[section]} MB.`);
+  }
+  let media = { bytes: file };
+  if (mediaType === 'application/pdf') {
+    showStatus('Preparing the first page of your PDF…');
+    media = await firstPdfPage(file);
+    mediaType = 'image/jpeg';
+  } else if (mediaType !== 'audio/mpeg') {
+    const bitmap = await createImageBitmap(file).catch(() => {
+      throw new Error('This image could not be read. Choose a different JPG or PNG.');
+    });
+    media.width = bitmap.width;
+    media.height = bitmap.height;
+    bitmap.close();
+  }
+  preparedFile = { original: file, mediaType, ...media };
+  return preparedFile;
+}
+
+async function adminRequest(body) {
+  const response = await fetch('/admin', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  const result = await response.json().catch(() => null);
+  if (!response.ok || !result) {
+    throw new Error(result?.error || 'The preview could not save this entry. Please try again.');
+  }
+  return result;
+}
+
+form.addEventListener('submit', async event => {
+  event.preventDefault();
+  if (button.disabled) return;
+  const fields = new FormData(form);
+  draftId ??= crypto.randomUUID();
+  const file = form.elements.file?.files[0];
+  fields.delete('file');
+  const record = { id: draftId, section, ...Object.fromEntries(fields) };
+  galleryLink.hidden = true;
+  button.disabled = true;
+  form.setAttribute('aria-busy', 'true');
+  try {
+    if (file) {
+      const { bytes, mediaType, width, height } = await prepareFile(file);
+      Object.assign(record, { mediaType, width, height });
+      showStatus('Uploading…');
+      const { uploadUrl, uploaded } = await adminRequest({ ...record, action: 'prepare-upload' });
+      if (!uploaded) {
+        const upload = await fetch(uploadUrl, {
+          method: 'PUT', body: bytes, headers: { 'Content-Type': mediaType },
+        });
+        if (!upload.ok) throw new Error('Upload failed. Please try again with the same file.');
+      }
+    }
+    showStatus('Saving to the preview…');
+    await adminRequest({ ...record, action: 'publish' });
+    form.reset();
+    draftId = null;
+    preparedFile = null;
+    showStatus('Added to the preview.');
+    galleryLink.hidden = false;
+  } catch (error) {
+    showStatus(error.message || 'The preview could not save this entry.', true);
+  } finally {
+    button.disabled = false;
+    form.removeAttribute('aria-busy');
+  }
+});

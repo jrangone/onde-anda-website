@@ -1,3 +1,5 @@
 .DS_Store
 .vercel/
 lib/admin-preview-key.json
+node_modules/
+public/admin-pdf/

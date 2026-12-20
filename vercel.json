@@ -2,6 +2,8 @@
   "buildCommand": "node scripts/prepare-admin-preview.cjs",
   "outputDirectory": "public",
   "rewrites": [
-    { "source": "/admin", "destination": "/api/admin" }
+    { "source": "/admin", "destination": "/api/admin" },
+    { "source": "/admin/:section(events|video|music|merch)", "destination": "/api/admin?section=:section" },
+    { "source": "/gallery-content", "destination": "/api/gallery-content" }
   ]
 }

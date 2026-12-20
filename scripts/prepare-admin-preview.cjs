@@ -1,6 +1,6 @@
 const { randomBytes } = require('node:crypto')
-const { writeFileSync } = require('node:fs')
-const { join } = require('node:path')
+const { copyFileSync, cpSync, mkdirSync, writeFileSync } = require('node:fs')
+const { dirname, join } = require('node:path')
 
 // Keep the signing key in the server bundle, outside the static output.
 writeFileSync(
@@ -8,3 +8,13 @@ writeFileSync(
   JSON.stringify({ key: randomBytes(32).toString('hex') }),
   { mode: 0o600 }
 )
+
+const pdfDirectory = join(__dirname, '../public/admin-pdf')
+mkdirSync(pdfDirectory, { recursive: true })
+for (const file of ['pdf.min.mjs', 'pdf.worker.min.mjs']) {
+  copyFileSync(require.resolve(`pdfjs-dist/build/${file}`), join(pdfDirectory, file))
+}
+const pdfPackage = dirname(require.resolve('pdfjs-dist/package.json'))
+for (const directory of ['cmaps', 'iccs', 'standard_fonts', 'wasm']) {
+  cpSync(join(pdfPackage, directory), join(pdfDirectory, directory), { recursive: true })
+}

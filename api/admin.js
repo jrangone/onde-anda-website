@@ -1,6 +1,8 @@
 const { createHmac, scrypt, timingSafeEqual } = require('node:crypto')
 const { promisify } = require('node:util')
 const { renderAdminPage } = require('../lib/admin-page.cjs')
+const { InputError, recordFrom, sections, types } = require('../lib/gallery-content.cjs')
+const { mediaDetails, saveEntry, signedMediaUrl, storageReady, validateMedia } = require('../lib/gallery-storage.cjs')
 
 const cookieName = '__Host-onde-anda-admin'
 const sessionSeconds = 4 * 60 * 60
@@ -26,11 +28,37 @@ function sessionCookie(value, maxAge) {
   return `${cookieName}=${value}; Path=/; Max-Age=${maxAge}; HttpOnly; Secure; SameSite=Strict`
 }
 
+async function changeGallery(request, response, signedIn) {
+  if (!signedIn) return response.status(401).json({ error: 'Sign in again before saving.' })
+  if (!storageReady()) return response.status(503).json({ error: 'Preview upload storage is not connected yet.' })
+
+  try {
+    const body = request.body
+    const entry = recordFrom(body)
+    if (body.action === 'prepare-upload' && entry.mediaPath) {
+      if (await mediaDetails(entry.mediaPath)) return response.json({ uploaded: true })
+      const uploadUrl = await signedMediaUrl(entry.mediaPath, 'put', {
+        allowedContentTypes: [body.mediaType],
+        maximumSizeInBytes: types[body.mediaType].maxBytes,
+      })
+      return response.json({ uploadUrl })
+    }
+    if (body.action !== 'publish') throw new InputError('Choose a valid action.')
+    if (entry.mediaPath) await validateMedia(entry.mediaPath, body.mediaType, types[body.mediaType])
+    await saveEntry(entry)
+    return response.status(201).json({ saved: true })
+  } catch (error) {
+    if (error instanceof InputError) return response.status(400).json({ error: error.message })
+    console.error('Gallery save failed:', error.name)
+    return response.status(503).json({ error: 'The preview could not save this entry. Please try again.' })
+  }
+}
+
 module.exports = async function admin(request, response) {
   response.setHeader('Cache-Control', 'private, no-store')
   response.setHeader('X-Robots-Tag', 'noindex, nofollow')
   response.setHeader('X-Content-Type-Options', 'nosniff')
-  response.setHeader('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'")
+  response.setHeader('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; img-src 'self' blob: data:; connect-src 'self' https://*.blob.vercel-storage.com https://blob.vercel-storage.com blob:; form-action 'self'; base-uri 'none'; frame-ancestors 'none'")
 
   if (process.env.VERCEL_ENV !== 'preview') {
     response.writeHead(404).end('Not found')
@@ -38,12 +66,17 @@ module.exports = async function admin(request, response) {
   }
 
   const { key } = require('../lib/admin-preview-key.json')
+  const signedIn = hasSession(request.cookies[cookieName], key)
+  const { section } = request.query
+  if (section !== undefined && (typeof section !== 'string' || !Object.hasOwn(sections, section))) {
+    return response.writeHead(404).end('Not found')
+  }
   const render = (options = {}, status = 200) => response
     .writeHead(status, { 'Content-Type': 'text/html; charset=utf-8' })
     .end(renderAdminPage(options))
 
   if (request.method === 'GET') {
-    render({ signedIn: hasSession(request.cookies[cookieName], key) })
+    render({ signedIn, section, storageAvailable: storageReady() })
     return
   }
   if (request.method !== 'POST') {
@@ -54,7 +87,9 @@ module.exports = async function admin(request, response) {
     response.writeHead(403).end('Forbidden')
     return
   }
-  if (request.headers['content-type']?.split(';')[0] !== 'application/x-www-form-urlencoded') {
+  const contentType = request.headers['content-type']?.split(';')[0]
+  if (contentType === 'application/json') return changeGallery(request, response, signedIn)
+  if (contentType !== 'application/x-www-form-urlencoded') {
     response.writeHead(415).end('Unsupported media type')
     return
   }
@@ -69,12 +104,12 @@ module.exports = async function admin(request, response) {
         previewPasswordDigest
       )
     if (!validLogin) {
-      render({ invalidLogin: true }, 401)
+      render({ invalidLogin: true, section }, 401)
       return
     }
     const expiry = String(Math.floor(Date.now() / 1000) + sessionSeconds)
     const token = `${expiry}.${signature(expiry, key).toString('hex')}`
     response.setHeader('Set-Cookie', sessionCookie(token, sessionSeconds))
   }
-  response.writeHead(303, { Location: '/admin' }).end()
+  response.writeHead(303, { Location: section ? `/admin/${section}` : '/admin' }).end()
 }
