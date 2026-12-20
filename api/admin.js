@@ -6,11 +6,30 @@ const { mediaDetails, saveEntry, signedMediaUrl, storageReady, validateMedia } =
 
 const cookieName = '__Host-onde-anda-admin'
 const sessionSeconds = 4 * 60 * 60
-const adminUsername = 'jacopo'
 const derivePasswordDigest = promisify(scrypt)
-// Both environments use the same password verifier.
-const adminPasswordSalt = '84276b8849942f8de8b1faf0fd2d2e33'
-const adminPasswordDigest = Buffer.from('8bb5c27d2a96dcc7557bfea8beb019be9c47d943e6900d1dd1d2abcdc240b3b9', 'hex')
+// Both environments share these accounts. Only salted password verifiers are stored here.
+const adminAccounts = new Map([
+  ['jacopo', {
+    salt: '84276b8849942f8de8b1faf0fd2d2e33',
+    digest: Buffer.from('8bb5c27d2a96dcc7557bfea8beb019be9c47d943e6900d1dd1d2abcdc240b3b9', 'hex'),
+  }],
+  ['andrea', {
+    salt: '92e560921002816c769a4159dcea8be7',
+    digest: Buffer.from('70ff0df50939bb9662fc36c66d0e31588239832a21518a90f8532f82ae338b7f', 'hex'),
+  }],
+  ['podi', {
+    salt: '7f72b481b625a57a558dacdff35e24d4',
+    digest: Buffer.from('abd9d8f7aafb2e3f57da45863ee4d2872b04e2210aadb050bd2a096a076dba53', 'hex'),
+  }],
+  ['nick', {
+    salt: '577817f1560d3cc564bb2ffe3067e72f',
+    digest: Buffer.from('959e02231674b9042d329710833021d89601e357ebbeb6317218b7d8d4260142', 'hex'),
+  }],
+  ['george', {
+    salt: '23b62a657211db45dc47b8b31bc7c025',
+    digest: Buffer.from('c673385fc65902eaf254401c47f59c54e03859307b388b268bce71e492da0bbb', 'hex'),
+  }],
+])
 
 function signature(expiry, key) {
   return createHmac('sha256', key).update(expiry).digest()
@@ -97,11 +116,12 @@ module.exports = async function admin(request, response) {
   if (action === 'sign-out') {
     response.setHeader('Set-Cookie', sessionCookie('', 0))
   } else {
-    const validLogin = action === 'sign-in' && username === adminUsername &&
+    const account = adminAccounts.get(username)
+    const validLogin = action === 'sign-in' && account &&
       typeof password === 'string' && password.length <= 128 &&
       timingSafeEqual(
-        await derivePasswordDigest(password, adminPasswordSalt, adminPasswordDigest.length),
-        adminPasswordDigest
+        await derivePasswordDigest(password, account.salt, account.digest.length),
+        account.digest
       )
     if (!validLogin) {
       render({ invalidLogin: true, section }, 401)
