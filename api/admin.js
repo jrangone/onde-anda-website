@@ -58,7 +58,7 @@ module.exports = async function admin(request, response) {
   response.setHeader('Cache-Control', 'private, no-store')
   response.setHeader('X-Robots-Tag', 'noindex, nofollow')
   response.setHeader('X-Content-Type-Options', 'nosniff')
-  response.setHeader('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; img-src 'self' blob: data:; connect-src 'self' https://*.blob.vercel-storage.com https://blob.vercel-storage.com blob:; form-action 'self'; base-uri 'none'; frame-ancestors 'none'")
+  response.setHeader('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; img-src 'self' blob: data:; connect-src 'self' https://vercel.com/api/blob/ blob:; form-action 'self'; base-uri 'none'; frame-ancestors 'none'")
 
   if (process.env.VERCEL_ENV !== 'preview') {
     response.writeHead(404).end('Not found')
