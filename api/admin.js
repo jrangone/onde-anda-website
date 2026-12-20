@@ -8,9 +8,9 @@ const cookieName = '__Host-onde-anda-admin'
 const sessionSeconds = 4 * 60 * 60
 const adminUsername = 'jacopo'
 const derivePasswordDigest = promisify(scrypt)
-// Both environments verify the same generated password. Only its verifier is stored here.
-const adminPasswordSalt = '10ffa4e5c4d07c9fe118c7a491d9ffc5'
-const adminPasswordDigest = Buffer.from('196211bde3109e3ac0316182d2c4476a0b1f982d5cda53c4614021f464089154', 'hex')
+// Both environments use the same password verifier.
+const adminPasswordSalt = '84276b8849942f8de8b1faf0fd2d2e33'
+const adminPasswordDigest = Buffer.from('8bb5c27d2a96dcc7557bfea8beb019be9c47d943e6900d1dd1d2abcdc240b3b9', 'hex')
 
 function signature(expiry, key) {
   return createHmac('sha256', key).update(expiry).digest()
