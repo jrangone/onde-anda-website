@@ -635,7 +635,15 @@ function galleryEntryTile(entry) {
   return tile;
 }
 
-// New entries use open areas around the collage. Existing positions stay fixed.
+// The first five uploads in each gallery follow the approved placements in order.
+const approvedPositions = {
+  events: [[1400, 170], [60, 585], [470, 848], [277, 622], [225, 855]],
+  video: [[1192, 215], [918, -22], [36, 750], [575, 845], [1196, 398]],
+  music: [[130, 24], [37, 275], [171, 826], [400, -28], [1456, 847]],
+  merch: [[18, -87], [42, 646], [660, 820], [1210, 55], [1272, 539]],
+};
+
+// Keep the original placement rule for earlier uploads and later additions.
 const additionalPositions = {
   events: [[1450, 94], [35, 665], [1290, 675], [250, 560], [1020, 855], [1530, 332], [440, 780], [95, 335]],
   video: [[135, 340], [92, 750], [295, 64], [1065, 720], [265, 850], [1300, 460]],
@@ -649,7 +657,8 @@ function addGalleryEntry(entry) {
     section.id === (entry.section === "video" ? "videos" : entry.section));
   const width = { video: 473, music: 220 }[entry.section] ?? Number(section.dataset.cardWidth);
   const height = entry.section === "events" ? width * entry.height / entry.width : cardHeight;
-  const positions = additionalPositions[entry.section];
+  const approved = approvedPositions[entry.section][entry.placementSlot];
+  const positions = approved ? [approved] : additionalPositions[entry.section];
   let [x, y] = positions[0];
   let smallestOverlap = Infinity;
   for (const [left, top] of positions) {
