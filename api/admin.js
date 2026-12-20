@@ -8,17 +8,9 @@ const cookieName = '__Host-onde-anda-admin'
 const sessionSeconds = 4 * 60 * 60
 const adminUsername = 'jacopo'
 const derivePasswordDigest = promisify(scrypt)
-// Production has a separate, randomly generated password. Keep only the verifier here.
-const loginVerifiers = {
-  preview: {
-    salt: '5c2d69eb04ece3991d3873f29dc45a29',
-    digest: Buffer.from('e6007cbbe38511f2cd3058f5cb4ce63ebe10b086bc7a38f112861c36de994a38', 'hex'),
-  },
-  production: {
-    salt: '10ffa4e5c4d07c9fe118c7a491d9ffc5',
-    digest: Buffer.from('196211bde3109e3ac0316182d2c4476a0b1f982d5cda53c4614021f464089154', 'hex'),
-  },
-}
+// Both environments verify the same generated password. Only its verifier is stored here.
+const adminPasswordSalt = '10ffa4e5c4d07c9fe118c7a491d9ffc5'
+const adminPasswordDigest = Buffer.from('196211bde3109e3ac0316182d2c4476a0b1f982d5cda53c4614021f464089154', 'hex')
 
 function signature(expiry, key) {
   return createHmac('sha256', key).update(expiry).digest()
@@ -68,12 +60,11 @@ module.exports = async function admin(request, response) {
   response.setHeader('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; img-src 'self' blob: data:; connect-src 'self' https://vercel.com/api/blob/ blob:; form-action 'self'; base-uri 'none'; frame-ancestors 'none'")
 
   const environment = process.env.VERCEL_ENV
-  if (!Object.hasOwn(loginVerifiers, environment)) {
+  if (environment !== 'production' && environment !== 'preview') {
     response.writeHead(404).end('Not found')
     return
   }
 
-  const { salt, digest } = loginVerifiers[environment]
   const { key } = require('../lib/admin-preview-key.json')
   const signedIn = hasSession(request.cookies[cookieName], key)
   const { section } = request.query
@@ -109,8 +100,8 @@ module.exports = async function admin(request, response) {
     const validLogin = action === 'sign-in' && username === adminUsername &&
       typeof password === 'string' && password.length <= 128 &&
       timingSafeEqual(
-        await derivePasswordDigest(password, salt, digest.length),
-        digest
+        await derivePasswordDigest(password, adminPasswordSalt, adminPasswordDigest.length),
+        adminPasswordDigest
       )
     if (!validLogin) {
       render({ invalidLogin: true, section }, 401)
