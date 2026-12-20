@@ -1,4 +1,4 @@
-const { entryMediaPaths, mediaPattern } = require('../lib/gallery-content.cjs')
+const { entryMediaPaths, mediaPattern, retiredVideoUpload } = require('../lib/gallery-content.cjs')
 const { readCatalog, signedMediaUrl, storageReady } = require('../lib/gallery-storage.cjs')
 
 // The birthday tee has a permanent gallery tile. Retire its duplicate upload.
@@ -16,7 +16,7 @@ module.exports = async function galleryContent(request, response) {
 
   try {
     const catalog = await readCatalog()
-    const entries = catalog.entries.filter(entry => entry.id !== retiredTeeUpload)
+    const entries = catalog.entries.filter(entry => entry.id !== retiredTeeUpload && entry.id !== retiredVideoUpload)
     if (!media) return response.json(entries)
     if (typeof media !== 'string' || !mediaPattern.test(media) || !entries.some(entry => entryMediaPaths(entry).includes(media))) {
       return response.status(404).end()
