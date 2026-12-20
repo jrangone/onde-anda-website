@@ -2,6 +2,10 @@ const { randomBytes } = require('node:crypto')
 const { copyFileSync, cpSync, mkdirSync, writeFileSync } = require('node:fs')
 const { dirname, join } = require('node:path')
 
+if (process.env.VERCEL_ENV === 'production' && !process.env.BLOB_STORE_ID && !process.env.BLOB_READ_WRITE_TOKEN) {
+  throw new Error('Connect the production Blob store before deploying the live admin.')
+}
+
 // Keep the signing key in the server bundle, outside the static output.
 writeFileSync(
   join(__dirname, '../lib/admin-preview-key.json'),

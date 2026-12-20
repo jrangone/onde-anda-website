@@ -2,7 +2,7 @@ const form = document.querySelector('form[data-section]');
 const button = form.querySelector('button[type="submit"]');
 const status = document.querySelector('#save-status');
 const galleryLink = document.querySelector('.gallery-link');
-const section = form.dataset.section;
+const { section, destination } = form.dataset;
 const mimeByExtension = {
   jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', pdf: 'application/pdf', mp3: 'audio/mpeg',
 };
@@ -92,7 +92,7 @@ async function adminRequest(body) {
   });
   const result = await response.json().catch(() => null);
   if (!response.ok || !result) {
-    throw new Error(result?.error || 'The preview could not save this entry. Please try again.');
+    throw new Error(result?.error || 'This entry could not be saved. Please try again.');
   }
   return result;
 }
@@ -121,15 +121,15 @@ form.addEventListener('submit', async event => {
         if (!upload.ok) throw new Error('Upload failed. Please try again with the same file.');
       }
     }
-    showStatus('Saving to the preview…');
+    showStatus(`Saving to the ${destination}…`);
     await adminRequest({ ...record, action: 'publish' });
     form.reset();
     draftId = null;
     preparedFile = null;
-    showStatus('Added to the preview.');
+    showStatus(destination === 'preview' ? 'Added to the preview.' : 'Published to the website.');
     galleryLink.hidden = false;
   } catch (error) {
-    showStatus(error.message || 'The preview could not save this entry.', true);
+    showStatus(error.message || 'This entry could not be saved.', true);
   } finally {
     button.disabled = false;
     form.removeAttribute('aria-busy');

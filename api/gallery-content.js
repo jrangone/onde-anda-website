@@ -4,7 +4,9 @@ const { readCatalog, signedMediaUrl, storageReady } = require('../lib/gallery-st
 module.exports = async function galleryContent(request, response) {
   response.setHeader('Cache-Control', 'private, no-store')
   response.setHeader('X-Robots-Tag', 'noindex, nofollow')
-  if (process.env.VERCEL_ENV !== 'preview') return response.status(404).end()
+  if (process.env.VERCEL_ENV !== 'preview' && process.env.VERCEL_ENV !== 'production') {
+    return response.status(404).end()
+  }
   if (request.method !== 'GET') return response.setHeader('Allow', 'GET').status(405).end()
   const { media } = request.query
   if (!storageReady()) return media ? response.status(404).end() : response.json([])
