@@ -1,0 +1,7 @@
+{
+  "buildCommand": "node scripts/prepare-admin-preview.cjs",
+  "outputDirectory": "public",
+  "rewrites": [
+    { "source": "/admin", "destination": "/api/admin" }
+  ]
+}
