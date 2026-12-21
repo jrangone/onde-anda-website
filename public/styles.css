@@ -51,6 +51,19 @@ body {
   block-size: auto;
 }
 
+.logo-home { display: none; }
+
+.gallery-open .logo-home {
+  display: block;
+  position: absolute;
+  inset: 10.6875%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
 .site-nav {
   position: absolute;
   z-index: 10;
@@ -96,6 +109,15 @@ body {
   text-decoration: underline;
 }
 
+/* Keep the original product photo intact and mask only its studio backdrop. */
+.birthday-tee {
+  mask: url("assets/merch/tee-mask.svg") center / 100% 100% no-repeat;
+}
+
+.merch-item:has(.birthday-tee) {
+  filter: drop-shadow(0 5px 7px rgb(18 31 12 / 36%));
+}
+
 .merch-item img {
   display: block;
   inline-size: 100%;
@@ -120,7 +142,8 @@ body {
 
 .instagram-link {
   position: fixed;
-  z-index: -1;
+  z-index: 16;
+  filter: drop-shadow(0 1px 2px #24351b);
   left: max(1rem, env(safe-area-inset-left));
   bottom: max(1rem, env(safe-area-inset-bottom));
   display: grid;
@@ -423,6 +446,9 @@ body:has(.video-viewer[open]) { overflow: hidden; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  ::view-transition-old(root) { animation-duration: 220ms; }
+  ::view-transition-new(root) { animation-duration: 260ms; }
+
   .instagram-link svg { transition: transform 160ms ease; }
   .instagram-link:hover svg { transform: scale(1.075); }
 
@@ -445,9 +471,87 @@ body:has(.video-viewer[open]) { overflow: hidden; }
   to { scale: 1; }
 }
 
+@keyframes gallery-arrive {
+  from { opacity: 0; translate: 0 24px; }
+  to { opacity: 1; translate: 0 0; }
+}
+
 /* Narrow and touch-only layouts keep every item in the page flow. */
 @media (width <= 699px), (any-hover: none) and (any-pointer: coarse) {
   .brand { --brand-width: min(89vw, 26rem); }
+
+  /* Keep the same bounds on both sides of the gallery transition. */
+  .wordmark,
+  .landing:not(.gallery-open) .site-nav {
+    inset: 0;
+    margin: auto;
+    inline-size: 78.625%;
+    block-size: 78.625%;
+  }
+
+  .wordmark img { inline-size: 100%; }
+
+  .gallery-open .wordmark,
+  .gallery-open .brand:not(.compact) .site-nav {
+    position: fixed;
+    inset: var(--logo-top) 0 auto;
+    margin-inline: auto;
+    inline-size: var(--mark-width);
+    block-size: var(--logo-height);
+    --initial-width: calc(var(--brand-width) * 0.78625);
+    --mark-width: calc(var(--initial-width) + (min(91vw, 37rem) - var(--initial-width)) * var(--compression));
+  }
+
+  .gallery-open .logo-home { inset: 0; }
+  .gallery-open .wordmark { z-index: 20; }
+  .gallery-open .site-nav { z-index: 21; }
+
+  /* The 629-unit mark is centred inside the original 800-unit drawing.
+     Map the arcs into its bounds so they follow both axes during compression. */
+  .brand:not(.compact) .gallery-toggle {
+    inset-inline-start: calc((var(--x) - 85.5) * 100% / 629);
+    inset-block-start: calc((var(--y) - 85.5) * 100% / 629);
+    inline-size: calc(var(--w) * 100% / 629);
+    block-size: calc(var(--h) * 100% / 629);
+  }
+
+  .gallery-open .compact .site-nav {
+    position: fixed;
+    inset: 0 0 auto;
+    display: flex;
+    block-size: 44px;
+  }
+
+  .gallery-open .compact .gallery-toggle {
+    position: static;
+    inline-size: 25%;
+    block-size: 100%;
+    font: 700 clamp(1rem, 4.5vw, 1.25rem) "Young Serif", Georgia, serif;
+  }
+
+  .gallery-open .compact .gallery-toggle svg { display: none; }
+  .gallery-open .compact .gallery-toggle::after {
+    content: attr(aria-label);
+    text-shadow: 0 1px 3px #162312, 0 0 5px #162312;
+  }
+
+  .gallery-open .wordmark img {
+    inline-size: var(--mark-width);
+    block-size: var(--logo-height);
+    position: relative;
+    opacity: clamp(0, 5 - var(--compression) * 5, 1);
+  }
+
+  /* Clip the stroke to the inside so compression never closes narrow gaps. */
+  .gallery-open .wordmark::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    inline-size: var(--mark-width);
+    block-size: var(--logo-height);
+    background: url("assets/onde-anda.svg#outline") center / 100% 100% no-repeat;
+    mask: url("assets/onde-anda.svg") center / 100% 100% no-repeat;
+  }
 
   .landing.gallery-open {
     overflow: visible;
@@ -510,8 +614,36 @@ body:has(.video-viewer[open]) { overflow: hidden; }
     font-size: 0.875rem;
   }
 
-  .floating-item, .floating-item img {
-    animation-delay: min(var(--arrival-delay, 0ms), 240ms);
+  @media (prefers-reduced-motion: no-preference) {
+    .wordmark { view-transition-name: logo; }
+    .site-nav { view-transition-name: sections; }
+
+    ::view-transition-old(sections),
+    ::view-transition-new(sections),
+    ::view-transition-old(logo),
+    ::view-transition-new(logo) {
+      block-size: 100%;
+      object-fit: fill;
+    }
+    ::view-transition-group(logo),
+    ::view-transition-group(sections) {
+      animation-duration: 480ms;
+      animation-timing-function: cubic-bezier(.22, .7, .24, 1);
+    }
+
+    .floating-item, .floating-item img {
+      animation-delay: var(--enter-delay, 300ms);
+    }
+
+    .floating-item {
+      animation-name: gallery-arrive;
+      animation-duration: 520ms;
+      animation-timing-function: cubic-bezier(.22, .7, .24, 1);
+    }
+
+    .floating-item:nth-child(-n+2) { --enter-delay: 100ms; }
+    .floating-item:nth-child(n+3):nth-child(-n+4) { --enter-delay: 170ms; }
+    .floating-item:nth-child(n+5):nth-child(-n+6) { --enter-delay: 240ms; }
   }
 
   body:has(.poster-viewer[open]) { overflow: hidden; }
