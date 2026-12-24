@@ -27,15 +27,6 @@ const stackedLayout = window.matchMedia("(width <= 699px), (any-hover: none) and
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 const ticketDateFormatter = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/London" });
 
-// The desktop composition uses the coordinates in the 1680 × 1050 Figma frame.
-const stageWidth = 1680;
-const stageHeight = 1050;
-
-// Frame most of the Music collage while leaving the outer covers over the edge.
-const musicFrameWidth = 1720;
-const musicFrameHeight = 1110;
-const musicOverhang = 60;
-
 const galleries = [events, videos, music, merch].map(section => ({
   section,
   stage: section.querySelector(".gallery-stage"),
@@ -60,7 +51,6 @@ let previousTime = 0;
 let cursor = { x: 0, y: 0 };
 let follow = { x: 0, y: 0 };
 let scale = 1;
-let stageOffset = { x: 0, y: 0 };
 let availableWidth = 0;
 
 function clamp(value, minimum, maximum) {
@@ -77,16 +67,16 @@ function placeItems(time = 0, moving = false, revealEase = 1, leadEase = revealE
   const frameTop = stageBounds ? Math.max(0, -stageBounds.top) : 0;
   const frameBottom = stageBounds ? Math.min(stageBounds.height, innerHeight - stageBounds.top) : 0;
   for (const item of items) {
-    const { element, index, x, y, width } = item;
+    const { element, index, width } = item;
     const phase = index * 1.71;
     const drift = moving ? 3 : 0;
-    const baseLeft = item.layout?.x ?? (stageOffset.x + x * scale);
-    const baseTop = item.layout?.y ?? (stageOffset.y + y * scale);
+    const baseLeft = item.layout.x;
+    const baseTop = item.layout.y;
     const left = baseLeft + (follow.x * 8 + Math.sin(time / 1900 + phase) * drift) * scale;
     const top = baseTop + (follow.y * 5 + Math.cos(time / 2200 + phase) * drift) * scale;
 
     const target = item === activeItem || element === selectedTrack ? 1 : 0;
-    // Keep the Figma positions at rest. Hover brings clipped edges into view.
+    // Hover brings clipped edges into view.
     item.revealLead += (target - item.revealLead) * leadEase;
     item.reveal += (item.revealLead - item.reveal) * revealEase;
     if (target === 0 && item.reveal < 0.001) item.reveal = 0;
@@ -102,59 +92,64 @@ function placeItems(time = 0, moving = false, revealEase = 1, leadEase = revealE
   }
 }
 
-function keepMusicCoversClear(gallery, scene) {
-  const labels = new Map(Array.from(navigation.querySelectorAll("button"), button => [
-    button.getAttribute("aria-controls"),
-    button.querySelector("text").getBoundingClientRect(),
-  ]));
-  const gap = Math.max(4, 12 * scale);
-  const height = gallery.cardHeight * scale;
-  const overhang = musicOverhang * scale;
-  for (const item of gallery.items) {
-    if (!item.element.dataset.clearLabel) continue;
-
-    const [label, side] = item.element.dataset.clearLabel.split(" ");
-    const bounds = labels.get(label);
-    const width = item.width * scale;
-    let x = stageOffset.x + item.x * scale;
-    let y = stageOffset.y + item.y * scale;
-    // Keep an inner edge clear without repacking the rest of the collage.
-    if (side === "above") y = Math.min(y, bounds.top - scene.top - height - gap);
-    if (side === "below") y = Math.max(y, bounds.bottom - scene.top + gap);
-    if (side === "left") x = Math.min(x, bounds.left - scene.left - width - gap);
-    if (side === "right") x = Math.max(x, bounds.right - scene.left + gap);
-    item.layout = {
-      x: clamp(x, -overhang, scene.width - width + overhang),
-      y: clamp(y, -overhang, scene.height - height + overhang),
-    };
-  }
-}
-
 function arrangeItems() {
-  const scene = activeGallery.stage.getBoundingClientRect();
+  const { stage, items, cardHeight } = activeGallery;
+  const scene = stage.getBoundingClientRect();
   const logo = brand.getBoundingClientRect();
-  const wordmarkScale = logo.width / 800;
   availableWidth = scene.width;
-  scale = wordmarkScale;
-  stageOffset = {
-    x: (scene.width - stageWidth * scale) / 2,
-    y: logo.top - scene.top + (logo.height - stageHeight * scale) / 2,
-  };
-  if (activeGallery.section === music) {
-    scale = Math.min(wordmarkScale, scene.width / musicFrameWidth, scene.height / musicFrameHeight);
-    stageOffset = {
-      x: (scene.width - stageWidth * scale) / 2,
-      y: (scene.height - stageHeight * scale) / 2,
-    };
-    music.style.setProperty("--music-cover-height", `${activeGallery.cardHeight * scale}px`);
-    keepMusicCoversClear(activeGallery, scene);
+  scale = logo.width / 800;
+
+  // Reserve the wordmark and all four arcs, including room for pointer drift.
+  const gap = 38 * scale;
+  const half = logo.width * 0.4 + gap;
+  const side = scene.width / 2 - half;
+  const band = scene.height / 2 - half;
+  const width = items[0].width * scale;
+  for (const item of items) item.element.style.width = `${item.width * scale}px`;
+
+  // Use the original artwork order around the centre, independent of stacking order.
+  const angle = item => Math.atan2(item.y + cardHeight / 2 - 525, item.x + item.width / 2 - 840);
+  const ordered = [...items].sort((a, b) => angle(a) - angle(b));
+  const sideCount = Math.max(1, Math.round(items.length / 2 - 2 * half / width - 1));
+  const topCount = Math.ceil((items.length - 2 * sideCount) / 2);
+  const leftStart = Math.ceil(sideCount / 2);
+  const ring = ordered.slice(-leftStart).concat(ordered.slice(0, -leftStart));
+
+  function placeSide(cards, right) {
+    const columns = cards.length >= 6 && side > 1.4 * width ? 2 : 1;
+
+    cards.forEach((item, i) => {
+      const col = i % columns;
+      const row = Math.floor(i / columns);
+      const w = item.width * scale;
+      const h = item.element.offsetHeight;
+      const rows = Math.ceil((cards.length - col) / columns);
+      const offset = columns === 1 ? (side - w) / 2 : col * (side - w);
+      const inset = Math.max(0, offset + Math.sin(i * 4) * 0.06 * w);
+      const margin = col ? Math.min(band * 0.78, h * 0.55) : 0;
+      const step = (scene.height - 2 * margin - h) / Math.max(1, rows - 1);
+      const y = rows === 1 ? (scene.height - h) / 2 : margin + row * step;
+      item.height = h / scale;
+      item.layout = { x: right ? scene.width - w - inset : inset, y };
+    });
   }
-  for (const { element, width } of activeGallery.items) {
-    element.style.width = `${width * scale}px`;
+
+  function placeBand(cards, bottom) {
+    cards.forEach((item, i) => {
+      const w = item.width * scale;
+      const h = item.element.offsetHeight;
+      item.height = h / scale;
+      const step = Math.min(w, 2 * half / Math.max(1, cards.length - 1));
+      const x = (scene.width - w) / 2 + (i - (cards.length - 1) / 2) * step;
+      const inset = Math.min((band - h) / 2, band - h) - (i % 2) * 22 * scale;
+      item.layout = { x, y: bottom ? scene.height - h - inset : inset };
+    });
   }
-  if (activeGallery.section === merch) {
-    for (const item of activeGallery.items) item.height = item.element.offsetHeight / scale;
-  }
+
+  placeSide(ring.splice(0, sideCount).reverse(), false);
+  placeBand(ring.splice(0, topCount), false);
+  placeSide(ring.splice(0, sideCount), true);
+  placeBand(ring.reverse(), true);
   placeItems();
 }
 
