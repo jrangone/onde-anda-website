@@ -1,8 +1,5 @@
-const { entryMediaPaths, mediaPattern, retiredVideoUpload } = require('../lib/gallery-content.cjs')
-const { readCatalog, signedMediaUrl, storageReady } = require('../lib/gallery-storage.cjs')
-
-// The birthday tee has a permanent gallery tile. Retire its duplicate upload.
-const retiredTeeUpload = '94fa67a0-c169-4ea8-ae2a-e26205fe5531'
+const { entryMediaPaths, isRetiredUpload, mediaPattern } = require('../lib/gallery-content.cjs')
+const { readCatalog, readRemovedIds, signedMediaUrl, storageReady } = require('../lib/gallery-storage.cjs')
 
 module.exports = async function galleryContent(request, response) {
   response.setHeader('Cache-Control', 'private, no-store')
@@ -11,13 +8,19 @@ module.exports = async function galleryContent(request, response) {
     return response.status(404).end()
   }
   if (request.method !== 'GET') return response.setHeader('Allow', 'GET').status(405).end()
-  const { media } = request.query
-  if (!storageReady()) return media ? response.status(404).end() : response.json([])
+  const { include, media } = request.query
+  const withRemoved = include === 'removed'
+  if (!storageReady()) return media ? response.status(404).end()
+    : response.json(withRemoved ? { entries: [], removedBuiltInIds: [] } : [])
 
   try {
-    const catalog = await readCatalog()
-    const entries = catalog.entries.filter(entry => entry.id !== retiredTeeUpload && entry.id !== retiredVideoUpload)
-    if (!media) return response.json(entries)
+    const [catalog, removedIds] = await Promise.all([readCatalog(), readRemovedIds()])
+    const entries = catalog.entries.filter(entry => !isRetiredUpload(entry) && !removedIds.has(entry.id))
+    if (!media) {
+      return response.json(withRemoved
+        ? { entries, removedBuiltInIds: [...removedIds].filter(id => id.startsWith('assets/')) }
+        : entries)
+    }
     if (typeof media !== 'string' || !mediaPattern.test(media) || !entries.some(entry => entryMediaPaths(entry).includes(media))) {
       return response.status(404).end()
     }

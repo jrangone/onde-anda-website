@@ -10,7 +10,6 @@ const merch = document.querySelector("#merch");
 const musicAudio = music.querySelector("audio");
 const musicStatus = music.querySelector(".music-status");
 const trackLabel = music.querySelector(".music-caption");
-const trackNames = Array.from(music.querySelectorAll(".music-tile"), tile => tile.getAttribute("aria-label"));
 const captionMeasure = document.createElement("canvas").getContext("2d");
 const musicIndicator = document.createElement("span");
 musicIndicator.className = "music-indicator";
@@ -42,7 +41,8 @@ const galleries = [events, videos, music, merch].map(section => ({
   toggle: navigation.querySelector(`[aria-controls="${section.id}"]`),
   items: Array.from(section.querySelectorAll("[data-figma]"), (element, index) => {
     const [x, y, width = Number(section.dataset.cardWidth)] = element.dataset.figma.split(" ").map(Number);
-    return { element, index, x, y, width, revealLead: 0, reveal: 0 };
+    const builtInId = element.querySelector("img")?.getAttribute("src")?.split(/[?#]/, 1)[0];
+    return { element, builtInId, index, x, y, width, revealLead: 0, reveal: 0 };
   }),
 }));
 
@@ -520,7 +520,8 @@ function sizeMusicCaption() {
   const { fontSize, fontWeight, fontFamily } = getComputedStyle(trackLabel);
   captionMeasure.font = `${fontWeight} ${fontSize} ${fontFamily}`;
   // Use the longest rendered title to set one size for every track at this width.
-  const longest = Math.max(...trackNames.map(name => captionMeasure.measureText(name).width));
+  const longest = Math.max(...Array.from(music.querySelectorAll(".music-tile"), tile =>
+    captionMeasure.measureText(tile.getAttribute("aria-label")).width));
   if (width > 0 && longest > width) {
     trackLabel.style.fontSize = `${Number.parseFloat(fontSize) * width / longest}px`;
   }
@@ -610,9 +611,6 @@ document.fonts.ready.then(() => {
 });
 reducedMotion.addEventListener("change", updateMotion);
 stackedLayout.addEventListener("change", updateMotion);
-
-const initialGallery = galleries.find(({ section }) => window.location.hash === "#" + section.id);
-if (initialGallery) setGallery(initialGallery);
 
 function expireTicketLinks(onlyPoster) {
   const today = ticketDateFormatter.format(new Date());
@@ -730,7 +728,6 @@ function galleryEntryTile(entry) {
       artist.textContent = entry.artist;
       tile.append(title, artist);
     }
-    trackNames.push(caption);
     return tile;
   }
 
@@ -783,17 +780,44 @@ function addGalleryEntry(entry) {
   stage.append(element);
 }
 
-fetch("/gallery-content", { cache: "no-store" }).then(async response => {
+function removeBuiltInItems(ids) {
+  const removed = new Set(ids);
+  for (const gallery of galleries) {
+    gallery.items = gallery.items.filter(item => {
+      if (!removed.has(item.builtInId)) return true;
+      if (hoveredItem === item) setHoveredItem(null);
+      if (focusedItem === item) focusedItem = null;
+      if (selectedTrack === item.element) {
+        musicAudio.pause();
+        musicAudio.removeAttribute("src");
+        musicAudio.load();
+        selectedTrack = null;
+        trackLabel.textContent = "";
+      }
+      item.element.remove();
+      return false;
+    });
+  }
+}
+
+fetch("/gallery-content?include=removed", { cache: "no-store" }).then(async response => {
   if (!response.ok) return;
-  const entries = await response.json();
+  const result = await response.json();
+  const { entries, removedBuiltInIds } = Array.isArray(result)
+    ? { entries: result, removedBuiltInIds: [] }
+    : result;
+  removeBuiltInItems(removedBuiltInIds);
   for (const entry of entries) addGalleryEntry(entry);
   expireTicketLinks();
-  if (entries.length) {
+  if (entries.length || removedBuiltInIds.length) {
     updateMotion();
     sizeMusicCaption();
   }
 }).catch(() => {
   // The original collage also runs as a standalone static site.
+}).finally(() => {
+  const initialGallery = galleries.find(({ section }) => window.location.hash === "#" + section.id);
+  if (!activeGallery && initialGallery) setGallery(initialGallery);
 });
 
 setInterval(() => {

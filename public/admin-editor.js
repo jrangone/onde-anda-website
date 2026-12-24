@@ -3,6 +3,10 @@ const button = form.querySelector('button[type="submit"]');
 const status = document.querySelector('#save-status');
 const galleryLink = document.querySelector('.gallery-link');
 const { section, destination } = form.dataset;
+const itemsList = document.querySelector('#gallery-items');
+const itemsStatus = document.querySelector('#items-status');
+const removeDialog = document.querySelector('#remove-item');
+const removeDescription = document.querySelector('#remove-item-description');
 const mimeByExtension = {
   jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', pdf: 'application/pdf', mp3: 'audio/mpeg',
 };
@@ -99,6 +103,81 @@ async function adminRequest(body) {
   return result;
 }
 
+let itemsRequest;
+let itemToRemove;
+
+function showItemsStatus(message, failed = false) {
+  itemsStatus.textContent = message;
+  itemsStatus.classList.toggle('error', failed);
+}
+
+function itemRow(item) {
+  const row = document.createElement('li');
+  const thumbnail = document.createElement(item.imageUrl ? 'img' : 'span');
+  thumbnail.className = 'item-image';
+  if (item.imageUrl) {
+    thumbnail.src = item.imageUrl;
+    thumbnail.alt = '';
+    thumbnail.loading = 'lazy';
+  }
+  const label = document.createElement('span');
+  label.className = 'item-label';
+  label.textContent = item.label;
+  const remove = document.createElement('button');
+  remove.type = 'button';
+  remove.className = 'remove';
+  remove.textContent = 'Remove';
+  remove.setAttribute('aria-label', `Remove ${item.label}`);
+  remove.addEventListener('click', () => {
+    itemToRemove = { item, button: remove };
+    removeDescription.textContent = `Remove “${item.label}” from the ${destination}?`;
+    removeDialog.showModal();
+  });
+  row.append(thumbnail, label, remove);
+  return row;
+}
+
+async function loadGalleryItems(successMessage = '') {
+  itemsRequest?.abort();
+  const request = new AbortController();
+  itemsRequest = request;
+  itemsList.setAttribute('aria-busy', 'true');
+  try {
+    const response = await fetch(`/admin/${section}?items=1`, { signal: request.signal });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error);
+    if (request.signal.aborted) return;
+    itemsList.replaceChildren(...result.map(itemRow));
+    showItemsStatus(successMessage || (result.length ? '' : 'There are no items in this gallery.'));
+  } catch (error) {
+    if (!request.signal.aborted) showItemsStatus(error.message || 'Could not load gallery items.', true);
+  } finally {
+    if (!request.signal.aborted) itemsList.removeAttribute('aria-busy');
+  }
+}
+
+removeDialog.querySelector('form').addEventListener('submit', async event => {
+  if (event.submitter?.value !== 'remove') return;
+  event.preventDefault();
+  const pending = itemToRemove;
+  itemToRemove = null;
+  removeDialog.close();
+  if (!pending) return;
+
+  pending.button.disabled = true;
+  showItemsStatus('Removing item…');
+  try {
+    await adminRequest({ action: 'remove', section, id: pending.item.id });
+    pending.button.closest('li').remove();
+    await loadGalleryItems(`Removed from the ${destination}.`);
+  } catch (error) {
+    pending.button.disabled = false;
+    showItemsStatus(error.message, true);
+  }
+});
+
+if (!button.disabled) loadGalleryItems();
+
 form.addEventListener('submit', async event => {
   event.preventDefault();
   if (button.disabled) return;
@@ -139,6 +218,7 @@ form.addEventListener('submit', async event => {
     draftId = null;
     showStatus(destination === 'preview' ? 'Added to the preview.' : 'Published to the website.');
     galleryLink.hidden = false;
+    loadGalleryItems();
   } catch (error) {
     showStatus(error.message || 'This entry could not be saved.', true);
   } finally {

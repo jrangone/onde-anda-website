@@ -1,6 +1,7 @@
 const { createHmac, scrypt, timingSafeEqual } = require('node:crypto')
 const { promisify } = require('node:util')
 const { renderAdminPage } = require('../lib/admin-page.cjs')
+const { listItems, removeItem } = require('../lib/admin-items.cjs')
 const { InputError, recordFrom, sections, types } = require('../lib/gallery-content.cjs')
 const { mediaDetails, saveEntry, signedMediaUrl, storageReady, validateMedia } = require('../lib/gallery-storage.cjs')
 
@@ -52,6 +53,10 @@ async function changeGallery(request, response, signedIn) {
 
   try {
     const body = request.body
+    if (body?.action === 'remove') {
+      await removeItem(body)
+      return response.json({ removed: true })
+    }
     const entry = await recordFrom(body)
     const uploads = [
       { field: 'file', path: entry.mediaPath, mediaType: body.mediaType },
@@ -74,8 +79,8 @@ async function changeGallery(request, response, signedIn) {
     return response.status(201).json({ saved: true })
   } catch (error) {
     if (error instanceof InputError) return response.status(400).json({ error: error.message })
-    console.error('Gallery save failed:', error.name)
-    return response.status(503).json({ error: 'This entry could not be saved. Please try again.' })
+    console.error('Gallery update failed:', error.name)
+    return response.status(503).json({ error: 'The gallery could not be updated. Please try again.' })
   }
 }
 
@@ -83,7 +88,7 @@ module.exports = async function admin(request, response) {
   response.setHeader('Cache-Control', 'private, no-store')
   response.setHeader('X-Robots-Tag', 'noindex, nofollow')
   response.setHeader('X-Content-Type-Options', 'nosniff')
-  response.setHeader('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; img-src 'self' blob: data:; connect-src 'self' https://vercel.com/api/blob/ blob:; form-action 'self'; base-uri 'none'; frame-ancestors 'none'")
+  response.setHeader('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; img-src 'self' blob: data: https://i.ytimg.com https://*.private.blob.vercel-storage.com; connect-src 'self' https://vercel.com/api/blob/ blob:; form-action 'self'; base-uri 'none'; frame-ancestors 'none'")
 
   const environment = process.env.VERCEL_ENV
   if (environment !== 'production' && environment !== 'preview') {
@@ -102,6 +107,16 @@ module.exports = async function admin(request, response) {
     .end(renderAdminPage({ ...options, isPreview: environment === 'preview' }))
 
   if (request.method === 'GET') {
+    if (section && request.query.items === '1') {
+      if (!signedIn) return response.status(401).json({ error: 'Sign in again to manage gallery items.' })
+      if (!storageReady()) return response.status(503).json({ error: 'Gallery storage is unavailable.' })
+      try {
+        return response.json(await listItems(section))
+      } catch (error) {
+        console.error('Gallery inventory request failed:', error.name)
+        return response.status(503).json({ error: 'Could not load gallery items. Try reloading this page.' })
+      }
+    }
     render({ signedIn, section, storageAvailable: storageReady() })
     return
   }

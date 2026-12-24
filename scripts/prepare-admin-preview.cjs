@@ -1,6 +1,7 @@
 const { randomBytes } = require('node:crypto')
-const { copyFileSync, cpSync, mkdirSync, writeFileSync } = require('node:fs')
+const { copyFileSync, cpSync, mkdirSync, readFileSync, writeFileSync } = require('node:fs')
 const { dirname, join } = require('node:path')
+const { galleryInventory } = require('./gallery-inventory.cjs')
 
 if (process.env.VERCEL_ENV === 'production' && !process.env.BLOB_STORE_ID && !process.env.BLOB_READ_WRITE_TOKEN) {
   throw new Error('Connect the production Blob store before deploying the live admin.')
@@ -14,6 +15,9 @@ writeFileSync(
 )
 
 const pdfDirectory = join(__dirname, '../public/admin-pdf')
+const galleryHtml = readFileSync(join(__dirname, '../public/index.html'), 'utf8')
+writeFileSync(join(__dirname, '../lib/built-in-gallery.json'), JSON.stringify(galleryInventory(galleryHtml)))
+
 mkdirSync(pdfDirectory, { recursive: true })
 for (const file of ['pdf.min.mjs', 'pdf.worker.min.mjs']) {
   copyFileSync(require.resolve(`pdfjs-dist/build/${file}`), join(pdfDirectory, file))
