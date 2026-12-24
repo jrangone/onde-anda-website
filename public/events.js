@@ -736,7 +736,9 @@ function galleryEntryTile(entry) {
   tile.className = "floating-item merch-item";
   const description = document.createElement("span");
   description.textContent = entry.description || "View merchandise in the web store";
-  tile.append(createMediaImage(catalogMediaUrl(entry.mediaPath), "", entry.width, entry.height), description);
+  const image = createMediaImage(catalogMediaUrl(entry.mediaPath), "", entry.width, entry.height);
+  if (entry.cutout) image.classList.add("merch-cutout");
+  tile.append(image, description);
   return tile;
 }
 

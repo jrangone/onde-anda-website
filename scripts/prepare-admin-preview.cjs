@@ -18,6 +18,12 @@ const pdfDirectory = join(__dirname, '../public/admin-pdf')
 const galleryHtml = readFileSync(join(__dirname, '../public/index.html'), 'utf8')
 writeFileSync(join(__dirname, '../lib/built-in-gallery.json'), JSON.stringify(galleryInventory(galleryHtml)))
 
+const merchDirectory = join(__dirname, '../public/admin-merch')
+const onnxDist = dirname(require.resolve('onnxruntime-web/wasm'))
+for (const file of ['ort.wasm.min.mjs', 'ort-wasm-simd-threaded.mjs', 'ort-wasm-simd-threaded.wasm']) {
+  copyFileSync(join(onnxDist, file), join(merchDirectory, file))
+}
+
 mkdirSync(pdfDirectory, { recursive: true })
 for (const file of ['pdf.min.mjs', 'pdf.worker.min.mjs']) {
   copyFileSync(require.resolve(`pdfjs-dist/build/${file}`), join(pdfDirectory, file))

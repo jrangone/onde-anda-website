@@ -4,6 +4,7 @@
   "engines": { "node": "24.x" },
   "dependencies": {
     "@vercel/blob": "3.0.0",
+    "onnxruntime-web": "1.23.2",
     "parse5": "7.3.0",
     "pdfjs-dist": "6.5.438"
   }

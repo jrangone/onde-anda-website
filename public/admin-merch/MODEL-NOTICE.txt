@@ -1,0 +1,4 @@
+U²-Netp foreground segmentation model by Xuebin Qin and collaborators.
+Project: https://github.com/xuebinqin/U-2-Net
+ONNX export: https://github.com/danielgatis/rembg/releases/download/v0.0.0/u2netp.onnx
+License: Apache 2.0. See u2netp-LICENSE.txt.

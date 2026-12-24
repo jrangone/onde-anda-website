@@ -7,6 +7,8 @@ const itemsList = document.querySelector('#gallery-items');
 const itemsStatus = document.querySelector('#items-status');
 const removeDialog = document.querySelector('#remove-item');
 const removeDescription = document.querySelector('#remove-item-description');
+const merchPreview = document.querySelector('#merch-preview');
+const canPublish = !button.disabled;
 const mimeByExtension = {
   jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', pdf: 'application/pdf', mp3: 'audio/mpeg',
 };
@@ -15,6 +17,7 @@ const allowedTypes = {
   cover: { music: ['image/jpeg'] },
 };
 let draftId;
+let merchPreviewUrl;
 const preparedFiles = new WeakMap();
 
 form.addEventListener('change', () => {
@@ -81,13 +84,61 @@ async function prepareFile(field, file) {
     const bitmap = await createImageBitmap(file).catch(() => {
       throw new Error('This image could not be read. Choose a different JPG or PNG.');
     });
-    media.width = bitmap.width;
-    media.height = bitmap.height;
-    bitmap.close();
+    try {
+      if (section === 'merch') {
+        const { makeMerchCutout } = await import('/admin-merch/cutout.mjs');
+        media = await makeMerchCutout(bitmap);
+        mediaType = 'image/png';
+      } else {
+        media.width = bitmap.width;
+        media.height = bitmap.height;
+      }
+    } finally {
+      bitmap.close();
+    }
   }
   const prepared = { mediaType, ...media };
   preparedFiles.set(file, prepared);
   return prepared;
+}
+
+function clearMerchPreview() {
+  if (!merchPreview) return;
+  if (merchPreviewUrl) URL.revokeObjectURL(merchPreviewUrl);
+  merchPreviewUrl = undefined;
+  merchPreview.hidden = true;
+  merchPreview.querySelector('img').removeAttribute('src');
+}
+
+if (merchPreview && canPublish) {
+  const picture = form.elements.file;
+  picture.addEventListener('change', async () => {
+    clearMerchPreview();
+    const file = picture.files[0];
+    button.disabled = Boolean(file);
+    if (!file) {
+      status.hidden = true;
+      return;
+    }
+    showStatus('Preparing the product cutout…');
+    try {
+      const { bytes } = await prepareFile('file', file);
+      if (picture.files[0] !== file) return;
+      merchPreviewUrl = URL.createObjectURL(bytes);
+      merchPreview.querySelector('img').src = merchPreviewUrl;
+      merchPreview.hidden = false;
+      status.hidden = true;
+    } catch (error) {
+      if (picture.files[0] !== file) return;
+      showStatus(error.message === 'No clear cutout'
+        ? 'Try a photo with a clear subject or a transparent PNG.'
+        : `Could not prepare the cutout. ${error.message}`, true);
+      picture.value = '';
+      button.disabled = false;
+    } finally {
+      if (picture.files[0] === file) button.disabled = merchPreview.hidden;
+    }
+  });
 }
 
 async function adminRequest(body) {
@@ -220,7 +271,7 @@ form.addEventListener('submit', async event => {
       for (const [field, file] of files) {
         const { bytes, mediaType, width, height } = await prepareFile(field, file);
         prepared[field] = { bytes, mediaType };
-        const metadata = field === 'file' ? { mediaType, width, height }
+        const metadata = field === 'file' ? { mediaType, width, height, ...(section === 'merch' ? { cutout: true } : {}) }
           : { [`${field}MediaType`]: mediaType, [`${field}Width`]: width, [`${field}Height`]: height };
         Object.assign(record, metadata);
       }
@@ -235,6 +286,7 @@ form.addEventListener('submit', async event => {
     showStatus(`Saving to the ${destination}…`);
     await adminRequest({ ...record, action: 'publish' });
     form.reset();
+    clearMerchPreview();
     draftId = null;
     showStatus(destination === 'preview' ? 'Added to the preview.' : 'Published to the website.');
     galleryLink.hidden = false;
