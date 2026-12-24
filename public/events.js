@@ -176,6 +176,7 @@ function updateMotion() {
   follow = { x: 0, y: 0 };
   if (!activeGallery?.items.length) return;
   if (stackedLayout.matches) {
+    compressLogo();
     setHoveredItem(null);
     for (const { element } of activeGallery.items) {
       element.style.removeProperty("width");
@@ -351,7 +352,44 @@ function showViewer(dialog) {
 
 setupStickerCursor();
 
+let homeScroll;
+
+function returnHome() {
+  if (!activeGallery) return;
+  if (scrollY <= 0 || reducedMotion.matches) {
+    showGallery(null);
+    return;
+  }
+
+  // Keep the gallery mounted until the logo has expanded at the top.
+  homeScroll?.abort();
+  const controller = new AbortController();
+  homeScroll = controller;
+  const options = { passive: true, signal: controller.signal };
+  for (const event of ["pointerdown", "wheel", "keydown"]) {
+    window.addEventListener(event, () => controller.abort(), options);
+  }
+  window.addEventListener("scroll", () => {
+    if (scrollY <= 0) showGallery(null);
+  }, options);
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+document.querySelector(".logo-home").addEventListener("click", returnHome);
+
 function showGallery(gallery) {
+  homeScroll?.abort();
+  const change = () => setGallery(gallery);
+  if (!stackedLayout.matches || reducedMotion.matches || !document.startViewTransition) {
+    change();
+    return;
+  }
+  // Snapshot before hiding the outgoing gallery and resetting the scroll
+  // position, so both the header and artwork can move from their visible state.
+  document.startViewTransition(change);
+}
+
+function setGallery(gallery) {
   setHoveredItem(null);
   focusedItem = null;
   if (activeGallery) {
@@ -374,14 +412,24 @@ function showGallery(gallery) {
     gallery.toggle.setAttribute("aria-expanded", "true");
     if (gallery.section === events) expireTicketLinks();
   }
+  if (stackedLayout.matches && !gallery && galleries.some(item => location.hash === "#" + item.section.id)) {
+    history.replaceState(history.state, "", location.pathname + location.search);
+  }
   landing.classList.toggle("gallery-open", Boolean(gallery));
   cursor = { x: 0, y: 0 };
+  if (stackedLayout.matches) {
+    window.scrollTo(0, 0);
+    if (!gallery) brand.classList.remove("compact");
+  }
   updateMotion();
   sizeMusicCaption();
 }
 
 for (const gallery of galleries) {
-  gallery.toggle.addEventListener("click", () => showGallery(activeGallery === gallery ? null : gallery));
+  gallery.toggle.addEventListener("click", () => {
+    if (stackedLayout.matches && activeGallery === gallery) returnHome();
+    else showGallery(activeGallery === gallery ? null : gallery);
+  });
 
   gallery.section.addEventListener("focusin", event => {
     const item = event.target.closest(".floating-item");
@@ -533,7 +581,24 @@ document.addEventListener("keydown", event => {
   }
 });
 
+// Match the gallery scroll one-for-one until the mark reaches its minimum height.
+function compressLogo() {
+  if (!stackedLayout.matches || !activeGallery) return;
+  const start = brand.offsetTop + brand.offsetWidth * (1 - 0.78625) / 2;
+  const height = brand.offsetWidth * 0.78625;
+  const top = Math.max(48, start - scrollY);
+  // The stacked lettering needs enough height for both lines at rest.
+  const minimum = Math.min(86, Math.max(64, innerWidth * 0.19));
+  const compression = clamp((scrollY - start + 48) / (height - minimum), 0, 1);
+  brand.classList.toggle("compact", compression > 0.3);
+  brand.style.setProperty("--compression", compression);
+  brand.style.setProperty("--logo-top", `${top}px`);
+  brand.style.setProperty("--logo-height", `${Math.max(minimum, start + height - scrollY - top)}px`);
+}
+
+window.addEventListener("scroll", compressLogo, { passive: true });
 const resize = new ResizeObserver(() => {
+  compressLogo();
   if (activeGallery?.items.length && !stackedLayout.matches) arrangeItems();
   sizeMusicCaption();
 });
@@ -547,7 +612,7 @@ reducedMotion.addEventListener("change", updateMotion);
 stackedLayout.addEventListener("change", updateMotion);
 
 const initialGallery = galleries.find(({ section }) => window.location.hash === "#" + section.id);
-if (initialGallery) showGallery(initialGallery);
+if (initialGallery) setGallery(initialGallery);
 
 function expireTicketLinks(onlyPoster) {
   const today = ticketDateFormatter.format(new Date());
