@@ -1,5 +1,5 @@
 const { entryMediaPaths, isRetiredUpload, mediaPattern } = require('../lib/gallery-content.cjs')
-const { readCatalog, readRemovedIds, signedMediaUrl, storageReady } = require('../lib/gallery-storage.cjs')
+const { readCatalog, signedMediaUrl, storageReady } = require('../lib/gallery-storage.cjs')
 
 module.exports = async function galleryContent(request, response) {
   response.setHeader('Cache-Control', 'private, no-store')
@@ -14,8 +14,8 @@ module.exports = async function galleryContent(request, response) {
     : response.json(withRemoved ? { entries: [], removedBuiltInIds: [] } : [])
 
   try {
-    const [catalog, removedIds] = await Promise.all([readCatalog(), readRemovedIds()])
-    const entries = catalog.entries.filter(entry => !isRetiredUpload(entry) && !removedIds.has(entry.id))
+    const { entries: catalog, removedIds } = await readCatalog()
+    const entries = catalog.filter(entry => !isRetiredUpload(entry) && !removedIds.has(entry.id))
     if (!media) {
       return response.json(withRemoved
         ? { entries, removedBuiltInIds: [...removedIds].filter(id => id.startsWith('assets/')) }

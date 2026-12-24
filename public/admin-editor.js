@@ -113,6 +113,7 @@ function showItemsStatus(message, failed = false) {
 
 function itemRow(item) {
   const row = document.createElement('li');
+  row.dataset.itemId = item.id;
   const thumbnail = document.createElement(item.imageUrl ? 'img' : 'span');
   thumbnail.className = 'item-image';
   if (item.imageUrl) {
@@ -123,21 +124,31 @@ function itemRow(item) {
   const label = document.createElement('span');
   label.className = 'item-label';
   label.textContent = item.label;
-  const remove = document.createElement('button');
-  remove.type = 'button';
-  remove.className = 'remove';
-  remove.textContent = 'Remove';
-  remove.setAttribute('aria-label', `Remove ${item.label}`);
-  remove.addEventListener('click', () => {
-    itemToRemove = { item, button: remove };
-    removeDescription.textContent = `Remove “${item.label}” from the ${destination}?`;
-    removeDialog.showModal();
+  const action = document.createElement('button');
+  action.type = 'button';
+  action.className = item.removed ? 'secondary' : 'remove';
+  action.textContent = item.removed ? 'Add back' : 'Remove';
+  action.setAttribute('aria-label', `${action.textContent} ${item.label}`);
+  if (item.removed) {
+    const state = document.createElement('p');
+    state.className = 'hint';
+    state.textContent = 'Removed';
+    label.append(state);
+  }
+  action.addEventListener('click', () => {
+    if (item.removed) {
+      updateItem({ item, button: action }, 'restore');
+    } else {
+      itemToRemove = { item, button: action };
+      removeDescription.textContent = `Remove “${item.label}” from the ${destination}?`;
+      removeDialog.showModal();
+    }
   });
-  row.append(thumbnail, label, remove);
+  row.append(thumbnail, label, action);
   return row;
 }
 
-async function loadGalleryItems(successMessage = '') {
+async function loadGalleryItems(successMessage = '', focusId) {
   itemsRequest?.abort();
   const request = new AbortController();
   itemsRequest = request;
@@ -148,6 +159,10 @@ async function loadGalleryItems(successMessage = '') {
     if (!response.ok) throw new Error(result.error);
     if (request.signal.aborted) return;
     itemsList.replaceChildren(...result.map(itemRow));
+    if (focusId) {
+      const row = [...itemsList.children].find(element => element.dataset.itemId === focusId);
+      row?.querySelector('button').focus({ preventScroll: true });
+    }
     showItemsStatus(successMessage || (result.length ? '' : 'There are no items in this gallery.'));
   } catch (error) {
     if (!request.signal.aborted) showItemsStatus(error.message || 'Could not load gallery items.', true);
@@ -156,24 +171,29 @@ async function loadGalleryItems(successMessage = '') {
   }
 }
 
-removeDialog.querySelector('form').addEventListener('submit', async event => {
+async function updateItem(pending, action) {
+  const restoring = action === 'restore';
+  pending.button.disabled = true;
+  showItemsStatus(restoring ? 'Adding item back…' : 'Removing item…');
+  try {
+    const { removed } = await adminRequest({ action, section, id: pending.item.id });
+    const wasFocused = document.activeElement === pending.button || document.activeElement === document.body;
+    await loadGalleryItems(removed ? `Removed from the ${destination}.` : `Added back to the ${destination}.`,
+      wasFocused ? pending.item.id : undefined);
+  } catch (error) {
+    showItemsStatus(error.message, true);
+  } finally {
+    pending.button.disabled = false;
+  }
+}
+
+removeDialog.querySelector('form').addEventListener('submit', event => {
   if (event.submitter?.value !== 'remove') return;
   event.preventDefault();
   const pending = itemToRemove;
   itemToRemove = null;
   removeDialog.close();
-  if (!pending) return;
-
-  pending.button.disabled = true;
-  showItemsStatus('Removing item…');
-  try {
-    await adminRequest({ action: 'remove', section, id: pending.item.id });
-    pending.button.closest('li').remove();
-    await loadGalleryItems(`Removed from the ${destination}.`);
-  } catch (error) {
-    pending.button.disabled = false;
-    showItemsStatus(error.message, true);
-  }
+  if (pending) updateItem(pending, 'remove');
 });
 
 if (!button.disabled) loadGalleryItems();

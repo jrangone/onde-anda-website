@@ -1,7 +1,7 @@
 const { createHmac, scrypt, timingSafeEqual } = require('node:crypto')
 const { promisify } = require('node:util')
 const { renderAdminPage } = require('../lib/admin-page.cjs')
-const { listItems, removeItem } = require('../lib/admin-items.cjs')
+const { adminImageUrl, listItems, setItemRemoved } = require('../lib/admin-items.cjs')
 const { InputError, recordFrom, sections, types } = require('../lib/gallery-content.cjs')
 const { mediaDetails, saveEntry, signedMediaUrl, storageReady, validateMedia } = require('../lib/gallery-storage.cjs')
 
@@ -53,9 +53,10 @@ async function changeGallery(request, response, signedIn) {
 
   try {
     const body = request.body
-    if (body?.action === 'remove') {
-      await removeItem(body)
-      return response.json({ removed: true })
+    if (body?.action === 'remove' || body?.action === 'restore') {
+      const removed = body.action === 'remove'
+      await setItemRemoved(body, removed)
+      return response.json({ removed })
     }
     const entry = await recordFrom(body)
     const uploads = [
@@ -107,10 +108,16 @@ module.exports = async function admin(request, response) {
     .end(renderAdminPage({ ...options, isPreview: environment === 'preview' }))
 
   if (request.method === 'GET') {
-    if (section && request.query.items === '1') {
+    const { image, items } = request.query
+    if (section && (items === '1' || image !== undefined)) {
       if (!signedIn) return response.status(401).json({ error: 'Sign in again to manage gallery items.' })
       if (!storageReady()) return response.status(503).json({ error: 'Gallery storage is unavailable.' })
       try {
+        if (image !== undefined) {
+          const location = await adminImageUrl(section, image)
+          if (!location) return response.status(404).end()
+          return response.writeHead(307, { Location: location }).end()
+        }
         return response.json(await listItems(section))
       } catch (error) {
         console.error('Gallery inventory request failed:', error.name)

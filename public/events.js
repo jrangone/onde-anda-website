@@ -1,3 +1,5 @@
+import { placementFor } from "./gallery-placement.mjs";
+
 const landing = document.querySelector(".landing");
 const navigation = document.querySelector(".site-nav");
 const stickerCursor = document.querySelector(".sticker-cursor");
@@ -738,41 +740,15 @@ function galleryEntryTile(entry) {
   return tile;
 }
 
-// The first five uploads in each gallery follow the approved placements in order.
-const approvedPositions = {
-  events: [[1400, 170], [60, 585], [470, 848], [277, 622], [225, 855]],
-  video: [[1192, 215], [918, -22], [36, 750], [575, 845], [1196, 398]],
-  music: [[130, 24], [37, 275], [171, 826], [400, -28], [1456, 847]],
-  merch: [[18, -87], [42, 646], [660, 820], [1210, 55], [1272, 539]],
-};
-
-// Keep the original placement rule for earlier uploads and later additions.
-const additionalPositions = {
-  events: [[1450, 94], [35, 665], [1290, 675], [250, 560], [1020, 855], [1530, 332], [440, 780], [95, 335]],
-  video: [[135, 340], [92, 750], [295, 64], [1065, 720], [265, 850], [1300, 460]],
-  music: [[245, 135], [1455, 195], [1300, 790], [455, 820], [820, 875], [960, 42], [1440, 610]],
-  merch: [[1215, 618], [1420, 320], [930, 790], [400, 780], [78, 445], [1180, 120]],
-};
-
 function addGalleryEntry(entry) {
-  if (!Object.hasOwn(additionalPositions, entry.section)) return;
-  const { section, stage, items, cardHeight } = galleries.find(({ section }) =>
+  const gallery = galleries.find(({ section }) =>
     section.id === (entry.section === "video" ? "videos" : entry.section));
+  if (!gallery) return;
+  const { section, stage, items, cardHeight } = gallery;
   const width = { video: 473, music: 220 }[entry.section] ?? Number(section.dataset.cardWidth);
   const height = entry.section === "events" ? width * entry.height / entry.width : cardHeight;
-  const approved = approvedPositions[entry.section][entry.placementSlot];
-  const positions = approved ? [approved] : additionalPositions[entry.section];
-  let [x, y] = positions[0];
-  let smallestOverlap = Infinity;
-  for (const [left, top] of positions) {
-    const overlap = items.reduce((area, item) => area +
-      Math.max(0, Math.min(left + width, item.x + item.width) - Math.max(left, item.x)) *
-      Math.max(0, Math.min(top + height, item.y + (item.height ?? cardHeight)) - Math.max(top, item.y)), 0);
-    if (overlap < smallestOverlap) {
-      smallestOverlap = overlap;
-      [x, y] = [left, top];
-    }
-  }
+  const [x, y] = placementFor(entry, { width, height },
+    items.map(item => ({ ...item, height: item.height ?? cardHeight })));
   const element = galleryEntryTile(entry);
   element.dataset.adminContent = entry.id;
   if (entry.section === "events") element.style.setProperty("--upload-aspect", `${entry.width} / ${entry.height}`);
