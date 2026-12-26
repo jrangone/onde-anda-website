@@ -6,7 +6,9 @@ const { section, destination } = form.dataset;
 const itemsList = document.querySelector('#gallery-items');
 const itemsStatus = document.querySelector('#items-status');
 const removeDialog = document.querySelector('#remove-item');
+const removeTitle = document.querySelector('#remove-item-title');
 const removeDescription = document.querySelector('#remove-item-description');
+const removeConfirm = removeDialog.querySelector('[value=remove]');
 const merchPreview = document.querySelector('#merch-preview');
 const canPublish = !button.disabled;
 const mimeByExtension = {
@@ -155,7 +157,7 @@ async function adminRequest(body) {
 }
 
 let itemsRequest;
-let itemToRemove;
+let pendingRemoval;
 
 function showItemsStatus(message, failed = false) {
   itemsStatus.textContent = message;
@@ -190,13 +192,34 @@ function itemRow(item) {
     if (item.removed) {
       updateItem({ item, button: action }, 'restore');
     } else {
-      itemToRemove = { item, button: action };
-      removeDescription.textContent = `Remove “${item.label}” from the ${destination}?`;
-      removeDialog.showModal();
+      confirmRemoval(item, action, 'remove');
     }
   });
-  row.append(thumbnail, label, action);
+  const actions = document.createElement('div');
+  actions.className = 'item-actions';
+  actions.append(action);
+  if (item.removed) {
+    const hide = document.createElement('button');
+    hide.type = 'button';
+    hide.className = 'remove';
+    hide.textContent = 'Remove from Admin';
+    hide.setAttribute('aria-label', `Remove ${item.label} from Admin`);
+    hide.addEventListener('click', () => confirmRemoval(item, hide, 'hide-from-admin'));
+    actions.append(hide);
+  }
+  row.append(thumbnail, label, actions);
   return row;
+}
+
+function confirmRemoval(item, button, action) {
+  const fromAdmin = action === 'hide-from-admin';
+  pendingRemoval = { item, button, action };
+  removeTitle.textContent = fromAdmin ? 'Remove from Admin?' : 'Remove item?';
+  removeConfirm.textContent = fromAdmin ? 'Remove from Admin' : 'Remove';
+  removeDescription.textContent = fromAdmin
+    ? `“${item.label}” will stay off the ${destination} and disappear from this list. You won’t be able to add it back from Admin.`
+    : `Remove “${item.label}” from the ${destination}?`;
+  removeDialog.showModal();
 }
 
 async function loadGalleryItems(successMessage = '', focusId) {
@@ -210,11 +233,11 @@ async function loadGalleryItems(successMessage = '', focusId) {
     if (!response.ok) throw new Error(result.error);
     if (request.signal.aborted) return;
     itemsList.replaceChildren(...result.map(itemRow));
-    if (focusId) {
-      const row = [...itemsList.children].find(element => element.dataset.itemId === focusId);
-      row?.querySelector('button').focus({ preventScroll: true });
-    }
     showItemsStatus(successMessage || (result.length ? '' : 'There are no items in this gallery.'));
+    if (focusId !== undefined) {
+      const row = [...itemsList.children].find(element => element.dataset.itemId === focusId);
+      (row?.querySelector('button') ?? itemsStatus).focus({ preventScroll: true });
+    }
   } catch (error) {
     if (!request.signal.aborted) showItemsStatus(error.message || 'Could not load gallery items.', true);
   } finally {
@@ -223,28 +246,34 @@ async function loadGalleryItems(successMessage = '', focusId) {
 }
 
 async function updateItem(pending, action) {
+  const row = pending.button.closest('li');
+  const controls = row.querySelectorAll('button');
+  const fromAdmin = action === 'hide-from-admin';
   const restoring = action === 'restore';
-  pending.button.disabled = true;
-  showItemsStatus(restoring ? 'Adding item back…' : 'Removing item…');
+  const wasFocused = row.contains(document.activeElement) || document.activeElement === document.body;
+  const neighbor = row.nextElementSibling ?? row.previousElementSibling;
+  const focusId = fromAdmin ? neighbor?.dataset.itemId ?? null : pending.item.id;
+  for (const control of controls) control.disabled = true;
+  showItemsStatus(fromAdmin ? 'Removing from Admin…' : restoring ? 'Adding item back…' : 'Removing item…');
   try {
-    const { removed } = await adminRequest({ action, section, id: pending.item.id });
-    const wasFocused = document.activeElement === pending.button || document.activeElement === document.body;
-    await loadGalleryItems(removed ? `Removed from the ${destination}.` : `Added back to the ${destination}.`,
-      wasFocused ? pending.item.id : undefined);
+    await adminRequest({ action, section, id: pending.item.id });
+    const success = fromAdmin ? 'Removed from Admin.'
+      : restoring ? `Added back to the ${destination}.` : `Removed from the ${destination}.`;
+    await loadGalleryItems(success, wasFocused ? focusId : undefined);
   } catch (error) {
     showItemsStatus(error.message, true);
   } finally {
-    pending.button.disabled = false;
+    for (const control of controls) control.disabled = false;
   }
 }
 
 removeDialog.querySelector('form').addEventListener('submit', event => {
-  if (event.submitter?.value !== 'remove') return;
+  if (event.submitter !== removeConfirm) return;
   event.preventDefault();
-  const pending = itemToRemove;
-  itemToRemove = null;
+  const pending = pendingRemoval;
+  pendingRemoval = null;
   removeDialog.close();
-  if (pending) updateItem(pending, 'remove');
+  if (pending) updateItem(pending, pending.action);
 });
 
 if (!button.disabled) loadGalleryItems();

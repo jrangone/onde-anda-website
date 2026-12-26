@@ -1,7 +1,7 @@
 const { createHmac, scrypt, timingSafeEqual } = require('node:crypto')
 const { promisify } = require('node:util')
 const { renderAdminPage } = require('../lib/admin-page.cjs')
-const { adminImageUrl, listItems, setItemRemoved } = require('../lib/admin-items.cjs')
+const { adminImageUrl, changeItemVisibility, listItems } = require('../lib/admin-items.cjs')
 const { InputError, recordFrom, sections, types } = require('../lib/gallery-content.cjs')
 const { mediaDetails, saveEntry, signedMediaUrl, storageReady, validateMedia } = require('../lib/gallery-storage.cjs')
 
@@ -53,10 +53,9 @@ async function changeGallery(request, response, signedIn) {
 
   try {
     const body = request.body
-    if (body?.action === 'remove' || body?.action === 'restore') {
-      const removed = body.action === 'remove'
-      await setItemRemoved(body, removed)
-      return response.json({ removed })
+    if (['remove', 'restore', 'hide-from-admin'].includes(body?.action)) {
+      await changeItemVisibility(body)
+      return response.json({ removed: body.action !== 'restore' })
     }
     const entry = await recordFrom(body)
     const uploads = [
