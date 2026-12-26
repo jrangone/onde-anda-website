@@ -544,7 +544,6 @@ body:has(.video-viewer[open]) { overflow: hidden; }
   .gallery-open .compact .gallery-toggle svg { display: none; }
   .gallery-open .compact .gallery-toggle::after {
     content: attr(aria-label);
-    text-shadow: 0 1px 3px #162312, 0 0 5px #162312;
   }
 
   .gallery-open .wordmark img {
