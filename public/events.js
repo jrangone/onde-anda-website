@@ -666,6 +666,22 @@ function createMediaImage(src, alt, width, height) {
   return image;
 }
 
+function createYouTubeThumbnail(videoId) {
+  const sizes = ["maxresdefault", "sddefault", "hqdefault", "mqdefault"];
+  const source = size => `https://i.ytimg.com/vi/${videoId}/${size}.jpg`;
+  let index = 0;
+  const image = createMediaImage(source(sizes[index]), "Play YouTube video", 320, 180);
+  function useNextSize() {
+    if (index + 1 < sizes.length) image.src = source(sizes[++index]);
+  }
+  image.addEventListener("error", useNextSize);
+  image.addEventListener("load", () => {
+    // Unavailable sizes can return YouTube's small placeholder image.
+    if (image.naturalWidth <= 120) useNextSize();
+  });
+  return image;
+}
+
 function catalogMediaUrl(path) {
   return "/gallery-content?media=" + encodeURIComponent(path);
 }
@@ -710,7 +726,7 @@ function galleryEntryTile(entry) {
     if (entry.thumbnailPath) {
       tile.append(createMediaImage(catalogMediaUrl(entry.thumbnailPath), "Play video", entry.width, entry.height));
     } else if (entry.videoId) {
-      tile.append(createMediaImage(`https://i.ytimg.com/vi/${entry.videoId}/mqdefault.jpg`, "Play YouTube video", 320, 180));
+      tile.append(createYouTubeThumbnail(entry.videoId));
     } else if (entry.directVideo) {
       const preview = document.createElement("video");
       preview.preload = "metadata";
