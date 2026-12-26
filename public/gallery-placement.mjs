@@ -37,3 +37,27 @@ export function placementFor(entry, size, items) {
   return entry.placement ?? approvedPositions[entry.section][entry.placementSlot]
     ?? bestPlacement(entry.section, size, items);
 }
+
+// The five full-size placements reviewed at 1280 × 720, in sample order.
+// Keep the logical slot IDs above so saved catalogs and restored items still match.
+const reviewedDesktopSlots = {
+  events: { size: [161, 201], positions: [[951, 7], [165, 513], [955, 512], [166, 6], [85, 313]] },
+  video: { size: [324, 182], positions: [[882, 157], [74, 155], [74, 382], [882, 382], [948, 454]] },
+  music: { size: [151, 151], positions: [[126, 9], [129, 326], [128, 559], [1000, 7], [1001, 563]] },
+  merch: { size: [253, 308], positions: [[873, 6], [873, 405], [154, 405], [153, 7], [1017, 304]] },
+};
+
+export function reviewedSlotIndex(section, x, y) {
+  return approvedPositions[section].findIndex(([left, top]) => left === x && top === y);
+}
+
+export function desktopUploadPosition(section, x, y, { width, height }, stage) {
+  const slot = reviewedSlotIndex(section, x, y);
+  const reviewed = reviewedDesktopSlots[section];
+  const [offsetX, offsetY] = slot === -1
+    ? [x / 1680, y / 1050]
+    : [reviewed.positions[slot][0] / (1280 - reviewed.size[0]),
+      reviewed.positions[slot][1] / (720 - reviewed.size[1])];
+  const fit = (offset, free) => Math.min(1, Math.max(0, offset)) * Math.max(0, free);
+  return { x: fit(offsetX, stage.width - width), y: fit(offsetY, stage.height - height) };
+}

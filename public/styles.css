@@ -234,6 +234,11 @@ html:has(.sticker-cursor:popover-open) * {
   transform-origin: top left;
 }
 
+.floating-item[data-gallery-removed] {
+  visibility: hidden;
+  animation: none;
+}
+
 .event-poster img {
   display: block;
   inline-size: 100%;
@@ -601,6 +606,8 @@ body:has(.video-viewer[open]) { overflow: hidden; }
     block-size: auto;
   }
 
+  .gallery-stage .floating-item[data-gallery-removed] { display: none; }
+
   a.event-poster { order: -1; }
   .gallery-stage .event-poster {
     inline-size: 75%;
@@ -668,6 +675,10 @@ body:has(.video-viewer[open]) { overflow: hidden; }
     position: absolute;
     inset: 0;
   }
+
+  :is(#events, #videos) .floating-item[data-last-hovered] { z-index: 12; }
+  #events .event-poster:focus-visible,
+  #videos .video-card:has(:focus-visible) { z-index: 13; }
 
   #music .music-tile {
     z-index: 11;

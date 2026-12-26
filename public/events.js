@@ -1,4 +1,4 @@
-import { placementFor } from "./gallery-placement.mjs";
+import { desktopUploadPosition, placementFor, reviewedSlotIndex } from "./gallery-placement.mjs?v=reviewed-slots-1";
 
 const landing = document.querySelector(".landing");
 const navigation = document.querySelector(".site-nav");
@@ -30,6 +30,7 @@ const ticketDateFormatter = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe
 const galleries = [events, videos, music, merch].map(section => ({
   section,
   stage: section.querySelector(".gallery-stage"),
+  lastHoveredItem: null,
   cardHeight: Number.parseFloat(section.style.getPropertyValue("--card-height")),
   toggle: navigation.querySelector(`[aria-controls="${section.id}"]`),
   items: Array.from(section.querySelectorAll("[data-figma]"), (element, index) => {
@@ -93,7 +94,8 @@ function placeItems(time = 0, moving = false, revealEase = 1, leadEase = revealE
 }
 
 function arrangeItems() {
-  const { stage, items, cardHeight } = activeGallery;
+  const { section, stage, items: galleryItems, cardHeight } = activeGallery;
+  const items = galleryItems.filter(item => item.builtInId);
   const scene = stage.getBoundingClientRect();
   const logo = brand.getBoundingClientRect();
   availableWidth = scene.width;
@@ -105,7 +107,7 @@ function arrangeItems() {
   const side = scene.width / 2 - half;
   const band = scene.height / 2 - half;
   const width = items[0].width * scale;
-  for (const item of items) item.element.style.width = `${item.width * scale}px`;
+  for (const item of galleryItems) item.element.style.width = `${item.width * scale}px`;
 
   // Use the original artwork order around the centre, independent of stacking order.
   const angle = item => Math.atan2(item.y + cardHeight / 2 - 525, item.x + item.width / 2 - 840);
@@ -150,6 +152,23 @@ function arrangeItems() {
   placeBand(ring.splice(0, topCount), false);
   placeSide(ring.splice(0, sideCount), true);
   placeBand(ring.reverse(), true);
+
+  // Keep the staggered video bands, with most of each thumbnail visible at rest.
+  if (section === videos) {
+    for (const item of items) {
+      const height = item.height * scale;
+      const crop = height * 0.12;
+      item.layout.y = clamp(item.layout.y, -crop, scene.height - height + crop);
+    }
+  }
+  for (const item of galleryItems) {
+    if (!item.catalogSection) continue;
+    const width = item.width * scale;
+    const height = item.element.offsetHeight;
+    item.height = height / scale;
+    const vacant = items.find(original => original.removed && original.x === item.x && original.y === item.y);
+    item.layout = vacant?.layout ?? desktopUploadPosition(item.catalogSection, item.x, item.y, { width, height }, scene);
+  }
   placeItems();
 }
 
@@ -192,6 +211,11 @@ function setHoveredItem(item) {
   hoveredItem = item;
   hoverStart = item?.element.getBoundingClientRect() ?? null;
   hoveredItem?.element.setAttribute("data-hovered", "");
+  if (item && (activeGallery.section === events || activeGallery.section === videos)) {
+    activeGallery.lastHoveredItem?.element.removeAttribute("data-last-hovered");
+    activeGallery.lastHoveredItem = item;
+    item.element.setAttribute("data-last-hovered", "");
+  }
   if (reducedMotion.matches && activeGallery && !stackedLayout.matches) placeItems();
 }
 
@@ -603,7 +627,7 @@ const resize = new ResizeObserver(() => {
 resize.observe(landing);
 resize.observe(brand);
 document.fonts.ready.then(() => {
-  if (activeGallery?.section === music && !stackedLayout.matches) arrangeItems();
+  if (activeGallery?.items.length && !stackedLayout.matches) arrangeItems();
   sizeMusicCaption();
 });
 reducedMotion.addEventListener("change", updateMotion);
@@ -621,7 +645,7 @@ function expireTicketLinks(onlyPoster) {
     replacement = document.createElement("button");
     replacement.type = "button";
     replacement.setAttribute("aria-haspopup", "dialog");
-    for (const attribute of ["class", "style", "data-event-date", "data-admin-content", "data-hovered", "data-revealing"]) {
+    for (const attribute of ["class", "style", "data-event-date", "data-admin-content", "data-gallery-removed", "inert", "data-hovered", "data-last-hovered", "data-revealing"]) {
       if (element.hasAttribute(attribute)) replacement.setAttribute(attribute, element.getAttribute(attribute));
     }
     replacement.append(element.querySelector("img"));
@@ -745,21 +769,29 @@ function addGalleryEntry(entry) {
   const width = { video: 473, music: 220 }[entry.section] ?? Number(section.dataset.cardWidth);
   const height = entry.section === "events" ? width * entry.height / entry.width : cardHeight;
   const [x, y] = placementFor(entry, { width, height },
-    items.map(item => ({ ...item, height: item.height ?? cardHeight })));
+    items.filter(item => !item.removed).map(item => ({ ...item, height: item.height ?? cardHeight })));
   const element = galleryEntryTile(entry);
   element.dataset.adminContent = entry.id;
   if (entry.section === "events") element.style.setProperty("--upload-aspect", `${entry.width} / ${entry.height}`);
-  items.push({ element, index: items.length, x, y, width, height, revealLead: 0, reveal: 0 });
-  stage.append(element);
+  const vacant = items.find(item => item.removed && item.x === x && item.y === y);
+  const slot = reviewedSlotIndex(entry.section, x, y);
+  const catalogOrder = vacant ? -1 : slot === -1 ? Infinity : slot;
+  const following = items.filter(item => item.catalogOrder > catalogOrder)
+    .sort((a, b) => a.catalogOrder - b.catalogOrder)[0];
+  items.push({ element, index: vacant?.index ?? items.length, x, y, width, height,
+    catalogSection: entry.section, catalogOrder, revealLead: 0, reveal: 0 });
+  if (vacant) vacant.element.after(element);
+  else stage.insertBefore(element, following?.element ?? null);
 }
 
-function removeBuiltInItems(ids) {
+function hideRemovedBuiltInItems(ids) {
   const removed = new Set(ids);
   for (const gallery of galleries) {
-    gallery.items = gallery.items.filter(item => {
-      if (!removed.has(item.builtInId)) return true;
+    for (const item of gallery.items) {
+      if (!removed.has(item.builtInId)) continue;
       if (hoveredItem === item) setHoveredItem(null);
       if (focusedItem === item) focusedItem = null;
+      if (gallery.lastHoveredItem === item) gallery.lastHoveredItem = null;
       if (selectedTrack === item.element) {
         musicAudio.pause();
         musicAudio.removeAttribute("src");
@@ -767,9 +799,11 @@ function removeBuiltInItems(ids) {
         selectedTrack = null;
         trackLabel.textContent = "";
       }
-      item.element.remove();
-      return false;
-    });
+      // Keep the desktop coordinates available for the upload that reuses this spot.
+      item.removed = true;
+      item.element.toggleAttribute("data-gallery-removed", true);
+      item.element.inert = true;
+    }
   }
 }
 
@@ -779,7 +813,7 @@ fetch("/gallery-content?include=removed", { cache: "no-store" }).then(async resp
   const { entries, removedBuiltInIds } = Array.isArray(result)
     ? { entries: result, removedBuiltInIds: [] }
     : result;
-  removeBuiltInItems(removedBuiltInIds);
+  hideRemovedBuiltInItems(removedBuiltInIds);
   for (const entry of entries) addGalleryEntry(entry);
   expireTicketLinks();
   if (entries.length || removedBuiltInIds.length) {
